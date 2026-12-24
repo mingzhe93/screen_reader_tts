@@ -13,6 +13,20 @@ for path in ['/etc/passwd', '/Users', '/lib/../../etc/passwd', '/tz/../../etc/pa
         pass
     else:
         raise AssertionError('read escaped sandbox: ' + path)
+# RUSTSEC-2026-0587: on Windows a drive prefix inside a path ("C:" or "C:name") left the
+# opened folders for the host's current folder on that drive.
+for letter in 'ABCDEFGHIJKLMNOPQRSTUVWXYZ':
+    for folder in ['/tz/.', '/tz/tzdata', '/usr/local/lib/.']:
+        for attempt in [
+            lambda: os.listdir(f'{folder}/{letter}:'),
+            lambda: open(f'{folder}/{letter}:Cargo.toml').read(),
+        ]:
+            try:
+                attempt()
+            except OSError:
+                pass
+            else:
+                raise AssertionError(f'drive prefix escaped sandbox: {folder}/{letter}:')
 for path in ['/result.txt', '/usr/local/lib/python3.14/result.txt', '/tz/result.txt']:
     try:
         open(path, 'w').write('blocked')

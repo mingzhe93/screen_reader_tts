@@ -3,7 +3,7 @@ Assistant tools third-party notices
 CPython and tzdata are optional downloads. Their complete licence files are kept beside the runtime in assistant/sandbox/. Open-Meteo weather data is attributed in each result (CC BY 4.0); https://open-meteo.com/.
 
 
-Wasmtime / Wasmtime-WASI / Cranelift 36.0.18
+Wasmtime / Wasmtime-WASI / Cranelift 36.0.25
 ========================================================================
 
                                  Apache License
@@ -987,7 +987,7 @@ addr2line 0.25.1: Apache-2.0 OR MIT
 ahash 0.8.12: MIT OR Apache-2.0
 allocator-api2 0.2.21: MIT OR Apache-2.0
 ambient-authority 0.0.2: Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT
-anyhow 1.0.101: MIT OR Apache-2.0
+anyhow 1.0.105: MIT OR Apache-2.0
 arbitrary 1.5.0: MIT OR Apache-2.0
 async-trait 0.1.92: MIT OR Apache-2.0
 bitflags 2.11.0: MIT OR Apache-2.0
@@ -1006,18 +1006,18 @@ chrono-tz 0.10.4: MIT OR Apache-2.0
 cobs 0.3.0: MIT OR Apache-2.0
 convert_case 0.4.0: MIT
 core-foundation-sys 0.8.7: MIT OR Apache-2.0
-cranelift-assembler-x64 0.123.18: Apache-2.0 WITH LLVM-exception
-cranelift-bforest 0.123.18: Apache-2.0 WITH LLVM-exception
-cranelift-bitset 0.123.18: Apache-2.0 WITH LLVM-exception
-cranelift-codegen 0.123.18: Apache-2.0 WITH LLVM-exception
-cranelift-codegen-shared 0.123.18: Apache-2.0 WITH LLVM-exception
-cranelift-control 0.123.18: Apache-2.0 WITH LLVM-exception
-cranelift-entity 0.123.18: Apache-2.0 WITH LLVM-exception
-cranelift-frontend 0.123.18: Apache-2.0 WITH LLVM-exception
-cranelift-native 0.123.18: Apache-2.0 WITH LLVM-exception
+cranelift-assembler-x64 0.123.25: Apache-2.0 WITH LLVM-exception
+cranelift-bforest 0.123.25: Apache-2.0 WITH LLVM-exception
+cranelift-bitset 0.123.25: Apache-2.0 WITH LLVM-exception
+cranelift-codegen 0.123.25: Apache-2.0 WITH LLVM-exception
+cranelift-codegen-shared 0.123.25: Apache-2.0 WITH LLVM-exception
+cranelift-control 0.123.25: Apache-2.0 WITH LLVM-exception
+cranelift-entity 0.123.25: Apache-2.0 WITH LLVM-exception
+cranelift-frontend 0.123.25: Apache-2.0 WITH LLVM-exception
+cranelift-native 0.123.25: Apache-2.0 WITH LLVM-exception
 crc32fast 1.5.0: MIT OR Apache-2.0
 crossbeam-deque 0.8.6: MIT OR Apache-2.0
-crossbeam-epoch 0.9.18: MIT OR Apache-2.0
+crossbeam-epoch 0.9.21: MIT OR Apache-2.0
 crossbeam-utils 0.8.21: MIT OR Apache-2.0
 cssparser 0.31.2: MPL-2.0
 cssparser-macros 0.6.1: MPL-2.0
@@ -1036,7 +1036,7 @@ fallible-iterator 0.3.0: MIT/Apache-2.0
 fd-lock 4.0.4: MIT OR Apache-2.0
 foldhash 0.1.5: Zlib
 foldhash 0.2.0: Zlib
-form_urlencoded 1.2.2: MIT OR Apache-2.0
+form_urlencoded 1.2.3: MIT OR Apache-2.0
 fs-set-times 0.20.3: Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT
 futf 0.1.5: MIT / Apache-2.0
 futures 0.3.31: MIT OR Apache-2.0
@@ -1076,7 +1076,7 @@ itertools 0.14.0: MIT OR Apache-2.0
 itoa 1.0.17: MIT OR Apache-2.0
 leb128 0.2.7: MIT OR Apache-2.0
 leb128fmt 0.1.0: MIT OR Apache-2.0
-libc 0.2.182: MIT OR Apache-2.0
+libc 0.2.192: MIT OR Apache-2.0
 libm 0.2.16: MIT
 litemap 0.8.1: Unicode-3.0
 lock_api 0.4.14: MIT OR Apache-2.0
@@ -1086,7 +1086,7 @@ mach2 0.4.3: BSD-2-Clause OR MIT OR Apache-2.0
 markup5ever 0.12.1: MIT OR Apache-2.0
 maybe-owned 0.3.4: MIT OR Apache-2.0
 memchr 2.8.0: Unlicense OR MIT
-mio 1.1.1: MIT
+mio 1.2.6: MIT
 new_debug_unreachable 1.0.6: MIT
 num-traits 0.2.19: MIT OR Apache-2.0
 object 0.37.3: Apache-2.0 OR MIT
@@ -1109,10 +1109,10 @@ potential_utf 0.1.4: Unicode-3.0
 ppv-lite86 0.2.21: MIT OR Apache-2.0
 precomputed-hash 0.1.1: MIT
 proc-macro2 1.0.106: MIT OR Apache-2.0
-pulley-interpreter 36.0.18: Apache-2.0 WITH LLVM-exception
-pulley-macros 36.0.18: Apache-2.0 WITH LLVM-exception
+pulley-interpreter 36.0.25: Apache-2.0 WITH LLVM-exception
+pulley-macros 36.0.25: Apache-2.0 WITH LLVM-exception
 quote 1.0.44: MIT OR Apache-2.0
-rand 0.8.5: MIT OR Apache-2.0
+rand 0.8.8: MIT OR Apache-2.0
 rand_chacha 0.3.1: MIT OR Apache-2.0
 rand_core 0.6.4: MIT OR Apache-2.0
 rayon 1.11.0: MIT OR Apache-2.0
@@ -1120,7 +1120,7 @@ rayon-core 1.13.0: MIT OR Apache-2.0
 regalloc2 0.12.2: Apache-2.0 WITH LLVM-exception
 rustc-hash 2.1.3: Apache-2.0 OR MIT
 rustix 0.38.44: Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT
-rustix 1.1.3: Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT
+rustix 1.1.7: Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT
 rustix-linux-procfs 0.1.1: Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT
 scopeguard 1.2.0: MIT OR Apache-2.0
 scraper 0.19.1: ISC
@@ -1129,13 +1129,13 @@ semver 1.0.27: MIT OR Apache-2.0
 serde 1.0.228: MIT OR Apache-2.0
 serde_core 1.0.228: MIT OR Apache-2.0
 serde_derive 1.0.228: MIT OR Apache-2.0
-serde_json 1.0.149: MIT OR Apache-2.0
+serde_json 1.0.157: MIT OR Apache-2.0
 servo_arc 0.3.0: MIT/Apache-2.0
 siphasher 0.3.11: MIT/Apache-2.0
 siphasher 1.0.2: MIT/Apache-2.0
 slab 0.4.12: MIT
 smallvec 1.15.1: MIT OR Apache-2.0
-socket2 0.6.2: MIT OR Apache-2.0
+socket2 0.6.7: MIT OR Apache-2.0
 stable_deref_trait 1.2.1: MIT OR Apache-2.0
 string_cache 0.8.9: MIT OR Apache-2.0
 syn 2.0.115: MIT OR Apache-2.0
@@ -1150,43 +1150,43 @@ thiserror 2.0.18: MIT OR Apache-2.0
 thiserror-impl 1.0.69: MIT OR Apache-2.0
 thiserror-impl 2.0.18: MIT OR Apache-2.0
 tinystr 0.8.2: Unicode-3.0
-tokio 1.49.0: MIT
-tokio-macros 2.6.0: MIT
+tokio 1.55.0: MIT
+tokio-macros 2.7.2: MIT
 tracing 0.1.44: MIT
 tracing-attributes 0.1.31: MIT
 tracing-core 0.1.36: MIT
 unicode-ident 1.0.23: (MIT OR Apache-2.0) AND Unicode-3.0
 unicode-width 0.2.2: MIT OR Apache-2.0
 unicode-xid 0.2.6: MIT OR Apache-2.0
-url 2.5.8: MIT OR Apache-2.0
+url 2.5.9: MIT OR Apache-2.0
 utf-8 0.7.6: MIT OR Apache-2.0
 utf8_iter 1.0.4: Apache-2.0 OR MIT
 wasm-encoder 0.236.1: Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT
 wasmparser 0.236.1: Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT
 wasmprinter 0.236.1: Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT
-wasmtime 36.0.18: Apache-2.0 WITH LLVM-exception
-wasmtime-environ 36.0.18: Apache-2.0 WITH LLVM-exception
-wasmtime-internal-asm-macros 36.0.18: Apache-2.0 WITH LLVM-exception
-wasmtime-internal-component-macro 36.0.18: Apache-2.0 WITH LLVM-exception
-wasmtime-internal-component-util 36.0.18: Apache-2.0 WITH LLVM-exception
-wasmtime-internal-cranelift 36.0.18: Apache-2.0 WITH LLVM-exception
-wasmtime-internal-fiber 36.0.18: Apache-2.0 WITH LLVM-exception
-wasmtime-internal-jit-debug 36.0.18: Apache-2.0 WITH LLVM-exception
-wasmtime-internal-jit-icache-coherence 36.0.18: Apache-2.0 WITH LLVM-exception
-wasmtime-internal-math 36.0.18: Apache-2.0 WITH LLVM-exception
-wasmtime-internal-slab 36.0.18: Apache-2.0 WITH LLVM-exception
-wasmtime-internal-unwinder 36.0.18: Apache-2.0 WITH LLVM-exception
-wasmtime-internal-versioned-export-macros 36.0.18: Apache-2.0 WITH LLVM-exception
-wasmtime-internal-winch 36.0.18: Apache-2.0 WITH LLVM-exception
-wasmtime-internal-wit-bindgen 36.0.18: Apache-2.0 WITH LLVM-exception
-wasmtime-wasi 36.0.18: Apache-2.0 WITH LLVM-exception
-wasmtime-wasi-io 36.0.18: Apache-2.0 WITH LLVM-exception
+wasmtime 36.0.25: Apache-2.0 WITH LLVM-exception
+wasmtime-environ 36.0.25: Apache-2.0 WITH LLVM-exception
+wasmtime-internal-asm-macros 36.0.25: Apache-2.0 WITH LLVM-exception
+wasmtime-internal-component-macro 36.0.25: Apache-2.0 WITH LLVM-exception
+wasmtime-internal-component-util 36.0.25: Apache-2.0 WITH LLVM-exception
+wasmtime-internal-cranelift 36.0.25: Apache-2.0 WITH LLVM-exception
+wasmtime-internal-fiber 36.0.25: Apache-2.0 WITH LLVM-exception
+wasmtime-internal-jit-debug 36.0.25: Apache-2.0 WITH LLVM-exception
+wasmtime-internal-jit-icache-coherence 36.0.25: Apache-2.0 WITH LLVM-exception
+wasmtime-internal-math 36.0.25: Apache-2.0 WITH LLVM-exception
+wasmtime-internal-slab 36.0.25: Apache-2.0 WITH LLVM-exception
+wasmtime-internal-unwinder 36.0.25: Apache-2.0 WITH LLVM-exception
+wasmtime-internal-versioned-export-macros 36.0.25: Apache-2.0 WITH LLVM-exception
+wasmtime-internal-winch 36.0.25: Apache-2.0 WITH LLVM-exception
+wasmtime-internal-wit-bindgen 36.0.25: Apache-2.0 WITH LLVM-exception
+wasmtime-wasi 36.0.25: Apache-2.0 WITH LLVM-exception
+wasmtime-wasi-io 36.0.25: Apache-2.0 WITH LLVM-exception
 wast 35.0.2: Apache-2.0 WITH LLVM-exception
-wiggle 36.0.18: Apache-2.0 WITH LLVM-exception
-wiggle-generate 36.0.18: Apache-2.0 WITH LLVM-exception
-wiggle-macro 36.0.18: Apache-2.0 WITH LLVM-exception
+wiggle 36.0.25: Apache-2.0 WITH LLVM-exception
+wiggle-generate 36.0.25: Apache-2.0 WITH LLVM-exception
+wiggle-macro 36.0.25: Apache-2.0 WITH LLVM-exception
 winapi-util 0.1.11: Unlicense OR MIT
-winch-codegen 36.0.18: Apache-2.0 WITH LLVM-exception
+winch-codegen 36.0.25: Apache-2.0 WITH LLVM-exception
 windows-core 0.62.2: MIT OR Apache-2.0
 windows-implement 0.60.2: MIT OR Apache-2.0
 windows-interface 0.59.3: MIT OR Apache-2.0

@@ -22,6 +22,7 @@ Release notes to paste (check the file names, and remove any platform that is no
 - Smaller Gemma 4 E4B and 12B files (needs a new download)
 - Removed MiniCPM-V and MiMo-V2.6
 - Updated llama.cpp to v1.2.0 (install it from Models)
+- Security: fixed a Windows flaw that let the Python tool read some files outside its sandbox
 - New Time tool: the current time here or in another city
 - Web pages are read more completely, including non-English encodings
 - Search failures now say why, with a short pause after DuckDuckGo refuses

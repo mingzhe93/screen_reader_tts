@@ -4,7 +4,7 @@ Production pins (official metadata checked 2026-10-19):
 
 - [CPython WASI 3.14.7 / SDK24 release](https://api.github.com/repos/brettcannon/cpython-wasi-build/releases/tags/v3.14.7): `python-3.14.7-wasi_sdk-24.zip`, 14,291,017 bytes, SHA256 `2e064d3fb8172471d39d741348efa722349c40b96301f69968dff714999c584b`.
 - [tzdata2026.5 PyPI metadata](https://pypi.org/pypi/tzdata/2026.5/json): `tzdata-2026.5-py2.py3-none-any.whl`, 347,996 bytes, SHA256 `b683bd1b6659ddcd810ff02ad09ba821d4bf1065072805063eb35c49617905ac`.
-- [Wasmtime36.0.18 source](https://github.com/bytecodealliance/wasmtime/tree/v36.0.18): the pinned LTS patch; async Preview1 functions and epoch deadlines are both required.
+- [Wasmtime36.0.25 source](https://github.com/bytecodealliance/wasmtime/tree/v36.0.25): the pinned LTS patch; async Preview1 functions and epoch deadlines are both required.
 
 Download the two archives from these sources; set `VOICEREADER_SANDBOX_PYTHON_ARCHIVE` and `VOICEREADER_SANDBOX_TZDATA_ARCHIVE` to their absolute paths. Or, if the app has already installed the runtime, set `VOICEREADER_SANDBOX_INSTALLED_DIR` to its `assistant/sandbox` folder (on macOS, `~/Library/Application Support/com.voicereader.desktop/data/assistant/sandbox`); the test copies it into a temporary folder and never changes it. Run:
 

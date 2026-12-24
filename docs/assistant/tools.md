@@ -52,7 +52,7 @@ Bodies are bounded: search 1 MB, weather 256 KB, page 2 MB. Pages must be HTML/p
 
 A final bare expression in the code is printed, as a REPL or notebook cell does, so `sum(...)` shows its value; `print(...)` returns None and is not echoed. Models often omit `print`, and without this the run returned nothing and the model retried until its rounds ran out.
 
-`assistant_sandbox.rs` downloads pinned CPython WASI 3.14.7 / SDK24 and tzdata 2026.5, verifies size and SHA-256, extracts into staging and atomically installs under `<assistant root>/sandbox/`. Their complete licence notices stay in that directory. Wasmtime and WASI are pinned to 36.0.18 and compiled into Base builds; CPython and tzdata are optional downloads. The legacy Full build excludes them.
+`assistant_sandbox.rs` downloads pinned CPython WASI 3.14.7 / SDK24 and tzdata 2026.5, verifies size and SHA-256, extracts into staging and atomically installs under `<assistant root>/sandbox/`. Their complete licence notices stay in that directory. Wasmtime and WASI are pinned to 36.0.25 and compiled into Base builds; CPython and tzdata are optional downloads. The legacy Full build excludes them.
 
 Each call gets a fresh asynchronous WASI Preview 1 store, isolated Python flags, empty stdin/environment and only read-only stdlib/timezone directories. No writable scratch directory exists. Guest linear memory is capped at 256 MiB; the resource table at 128 entries; one instance, memory and Wasm table; output at 3,000 stdout plus 1,000 stderr bytes. CPU deadlines use epoch interruption; asynchronous WASI calls, including sleep, are cancellable. The default execution timeout is 60 seconds. Exhaustion, timeout, cancellation and truncated output are explicit results.
 

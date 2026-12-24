@@ -43,8 +43,8 @@ cpal = { version = "0.15", optional = true }
 symphonia = { version = "0.5", default-features = false, features = ["wav", "pcm", "adpcm", "mp3", "aac", "alac", "isomp4", "flac", "ogg", "vorbis", "mkv"], optional = true }
 # Verifies the pinned llama.cpp backend and Assistant model downloads.
 sha2 = { version = "0.10", optional = true }
-wasmtime = { version = "=36.0.18", default-features = false, features = ["async", "cranelift", "parallel-compilation", "runtime", "std"], optional = true }
-wasmtime-wasi = { version = "=36.0.18", default-features = false, features = ["preview1"], optional = true }
+wasmtime = { version = "=36.0.25", default-features = false, features = ["async", "cranelift", "parallel-compilation", "runtime", "std"], optional = true }
+wasmtime-wasi = { version = "=36.0.25", default-features = false, features = ["preview1"], optional = true }
 chrono = { version = "0.4", optional = true }
 # Time zone rules for the Assistant's get_time tool; works offline on every OS.
 chrono-tz = { version = "0.10", optional = true }
