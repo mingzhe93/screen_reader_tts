@@ -14,4 +14,5 @@ available_tools! {
     fetch_page => "fetch_page.rs",
     get_weather => "get_weather.rs",
     run_python => "run_python.rs",
+    get_time => "get_time.rs",
 }

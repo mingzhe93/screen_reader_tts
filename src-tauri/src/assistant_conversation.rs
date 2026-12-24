@@ -25,7 +25,6 @@ use serde_json::{json, Value};
 use tauri::{AppHandle, Manager, State};
 
 use crate::assistant_backend::{AssistantState, UseGuard};
-use crate::assistant_catalogue;
 use crate::assistant_chat::{self, ChatMessage, ChatRequest, ChatSink, ChatStart, ChatTarget, Sampling, DEFAULT_VOICE_PROMPT};
 use crate::assistant_phrases::{PhraseBuffer, PhraseConfig};
 use crate::assistant_tools::{self, ThinkingBudget, ToolLimits};
@@ -250,8 +249,7 @@ pub(crate) async fn assistant_voice_respond(
     let system_prompt = load_assistant_prompts(&app).1.unwrap_or_else(|| DEFAULT_VOICE_PROMPT.to_string());
     let (endpoint, use_guard, generation) = state.admit_turn().map_err(|error|format!("{error:#}"))?;
     options.generation = generation;
-    options.model_id = endpoint.model_id.clone();
-    let model = assistant_catalogue::model_by_id(&endpoint.model_id)
+    options.model = crate::assistant_profile::ResolvedModel::for_id(&endpoint.model_id)
         .ok_or_else(|| format!("Unknown assistant model \"{}\".", endpoint.model_id))?;
     let speech = Arc::new(start_assistant_speech(&app).await.map_err(|err| format!("{err:#}"))?);
     let job_id = speech.job_id().to_string();
@@ -287,7 +285,7 @@ pub(crate) async fn assistant_voice_respond(
         base_url: endpoint.base_url,
         api_key: endpoint.api_key,
         ctx_size: endpoint.ctx_size,
-        image_token_estimate: model.image_token_estimate,
+        image_token_estimate: options.model.profile.image_token_estimate,
     };
     let request = ChatRequest { request_id: request_id.clone(), messages, think, system_prompt: Some(system_prompt), sampling };
     match assistant_chat::start_chat_with_options(target, request, sink.clone(), options).await {
@@ -498,6 +496,7 @@ impl FillerPolicy {
             "get_weather" => format!("Checking the weather in {}.", spoken_argument(&call.arguments, "city")?),
             "fetch_page" => "Opening that page.".to_string(),
             "run_python" => "Let me work that out.".to_string(),
+            "get_time" => "Checking the time.".to_string(),
             _ => return None,
         };
         call.filler_sent = true;

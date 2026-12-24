@@ -1,4 +1,6 @@
-# Assistant (v0.3.0) handover
+# Assistant (v0.3.1) handover
+
+> v0.3.1 (2026-12-24) changes the models, the engine and the tools; see the last sections of [tools.md](tools.md). The status below is the history of v0.3.0.
 
 Status on 2026-10-19: Steps 1–5 of the Assistant plan are committed in `5e62732`, and I have tested the Assistant working on macOS. The next tools phase is implemented in the working tree; see [tools.md](tools.md) for its contracts, measurements and remaining checks. The app version is now `0.3.0`, in release preparation. I have since tested Windows compilation and runtime on my Windows machine (2026-10-20) and it works; the existing Assistant gaps remain. I have tested and accepted the current Chat/Voice tools, reasoning transcript, controls and UI polish on macOS. The targeted edge-case checklist remains separate validation work.
 
@@ -49,7 +51,7 @@ Read these in order:
 **Models page**, in three groups:
 - **Text to speech:** Kyutai (bundled), Audio8 (Download/Delete).
 - **Speech recognition:** Transcription (Download/Delete).
-- **Assistant:** the llama.cpp backend install, plus the four models, each with Download, Cancel and Delete, a Memory tooltip, a fit dot and a **Recommended** badge from hardware detection.
+- **Assistant:** the llama.cpp backend install, plus the five models, each with Download, Cancel and Delete, a Memory tooltip, a fit dot and a **Recommended** badge from hardware detection.
 
 **Settings → Assistant diagnostics:** backend paths, server state, PID/port/uptime, the server log, Check devices (`--list-devices`) and Copy. The API key never appears.
 
@@ -154,24 +156,25 @@ I have since tested and accepted the Assistant and tools in the real macOS app, 
   - Transcription: while it downloads, or while any transcription, including a voice-clip one, is running. The ASR job slot is held during the delete.
   - Assistant: see [backend.md](backend.md).
   - Only `<models>/<org>/<repo>` (or `assistant/models/<id>/`) is removed, never through a symlink. An empty publisher folder is removed too.
-- **Memory estimates.** Hover the **Memory** badge on an Assistant model for the estimate at 32K context. The figures come from llama-server b11718's own buffer report on an M2 Max at 8K and 32K. Weights, KV cache, compute buffers and the projector's worst case are included, split into GPU and host memory:
+- **Memory estimates.** Hover the **Memory** badge on an Assistant model for the estimate at 32K context. The figures come from llama-server's own buffer report at 8K and 32K on Windows (RTX 5090, Vulkan). The current model files have not been measured on a Mac; the earlier E4B and 12B files needed about the same there as here. Weights, KV cache, compute buffers and the projector's worst case are included, split into GPU and host memory:
 
 | Model | GPU (VRAM) | System RAM | Total | Source |
 |---|---|---|---|---|
-| MiniCPM-V 4.7 1B | 2.1 GB | 0.2 GB | 2.2 GB | measured; hybrid model, only 6 attention layers |
-| Gemma 4 E4B | 4.9 GB | 2.3 GB | 7.2 GB | measured; the per-layer embedding tables stay in RAM |
-| MiMo-V2.6 9B | 7.2 GB | 0.6 GB | 7.8 GB | **calculated** from its GGUF layout, calibrated on MiniCPM (same `qwen35` hybrid: 8 of 32 layers use attention); measure it next |
-| Gemma 4 12B | 8.4 GB | 0.7 GB | 9.1 GB | measured (an earlier layout-based estimate was within 2%) |
+| Gemma 4 E2B | 2.9 GB | 1.8 GB | 4.7 GB | measured on Windows/Vulkan (2026-10-22); the per-layer embedding tables (1.8 GB) stay in RAM |
+| Gemma 4 E4B QAT | 4.2 GB | 1.9 GB | 6.1 GB | measured 2026-12-24 (7.2 GB before QAT); the per-layer embedding tables stay in RAM |
+| Gemma 4 12B QAT | 7.7 GB | 0.6 GB | 8.3 GB | measured 2026-12-24 (9.1 GB before QAT) |
+| Gemma 4 26B A4B QAT | 15.6 GB | 0.4 GB | 16.0 GB | measured 2026-12-24 |
+| Inkling 2 Mini | 18.2 GB | 0.6 GB | 18.7 GB | measured 2026-12-24 |
 
-  The coefficients live in `assistant_catalogue.rs` (`MemoryEstimate`, linear in context). The panel's fit verdict and the Models page's dot and Recommended badge use them with the detected RAM and GPUs. The Recommended badge only considers measured models, so MiMo is never recommended until it is measured (a 16 GB Mac would otherwise sit 2.6% inside the budget on a guess). On Windows, check the GPU/RAM split on Vulkan against the server log's `buffer size` lines.
+  By this accounting E2B needs about three quarters of E4B's memory. About 1.8 GB of it is a memory-mapped embedding table that is mostly never loaded, so the real resident memory is lower: see [the footprint measurements](tools.md#reducing-the-memory-footprint-for-cpu-and-weaker-devices-2026-10-22). It was not measured on a Mac or a phone. The coefficients live in `assistant_catalogue.rs` (`MemoryEstimate`, linear in context). The panel's fit verdict and the Models page's dot and Recommended badge use them with the detected RAM and GPUs. The Recommended badge only considers measured models that are marked recommendable: all five are measured, and Inkling is not recommendable. On Windows the GPU/RAM split matches the server log's `buffer size` lines (E2B: 1,482 MiB of weights on the GPU and 1,804 MiB CPU-mapped).
 - **Context lengths.** The gear panel offers 8K to 256K. Options above the selected model's trained limit (Gemma 4 E4B: 128K) are disabled with a tooltip. A stored setting above the limit loads at the limit, and the panel says so.
 - **Settings → Assistant diagnostics (llama.cpp):** backend version, package, binary path, Assistant folder, server state, model, context, device, PID, port and uptime, plus the server log (the last one is kept after the server stops). There are **Check devices** (`llama-server --list-devices`, handy for checking that Vulkan sees the GPU on Windows) and **Copy** buttons. The API key never appears.
 
 ## Step 5 measurements (macOS, M2 Max, llama-server b11718)
 
 - **Memory:** the table above, at 8K and 32K context.
-- **Image cost:** a 1024×768 image (the page downscales to at most 1024 px) costs 329 tokens on MiniCPM and 338 on both Gemma 4 models. `image_token_estimate` is 512, with margin. MiniCPM's `-4x` projector costs 1,273 tokens for the same image, with slightly less memory. It stays out of the catalogue (images would fill the context about 4× faster) as a possible "fine detail" option later.
-- **Constrained profile** (CPU only, 4 threads, 4K context, a short question): first token after 0.07 / 0.38 / 0.76 s, decoding at 90 / 21 / 12 tokens per second (MiniCPM / E4B / 12B). On Metal: 0.03 / 0.44 / 0.21 s and 138 / 58 / 29 tokens per second. The M2 Max CPU is much faster than typical friends-and-family laptops, so treat these as a lower bound.
+- **Image cost:** a 1024×768 image (the page downscales to at most 1024 px) costs 338 tokens on Gemma 4 E4B and 12B (329 on MiniCPM, which has since been removed from the catalogue). `image_token_estimate` is 512, with margin; E2B has not been measured separately. MiniCPM's `-4x` projector cost 1,273 tokens for the same image, so a "fine detail" option of that kind remains a possibility for later.
+- **Constrained profile** (CPU only, 4 threads, 4K context, a short question): first token after 0.07 / 0.38 / 0.76 s, decoding at 90 / 21 / 12 tokens per second (MiniCPM / E4B / 12B; MiniCPM has since been removed). On Metal: 0.03 / 0.44 / 0.21 s and 138 / 58 / 29 tokens per second. The M2 Max CPU is much faster than typical friends-and-family laptops, so treat these as a lower bound.
 - **Voice input:** release-to-final-text latency of 270–410 ms on 6 threads (325–506 ms on 4); [voice-input.md](voice-input.md).
 - **Turn detection:** Smart Turn in 21 ms per call (2 threads, release build), VAD in 0.09 ms per 32 ms frame; [turn-detection.md](turn-detection.md).
 - **Hardware detection:** RAM from the OS, GPUs from `llama-server --list-devices`. The recommended tier is the largest model that passes the memory rule at 32K (50% of RAM on unified memory, CPU-only or integrated graphics; GPU memory minus 1 GB, plus RAM, on a discrete GPU).
@@ -242,31 +245,32 @@ Switching auto-send off now **pauses** the detector instead of unloading it, so 
 - The former `0.3.0-testing` version was unsuitable for Python packaging and numeric installer versions. Release preparation now uses `0.3.0` across desktop, lockfiles and Full engine metadata. This removes that version-format issue; it does not validate the Windows build.
 - Version 0.3.0 has the same app identifier (`com.voicereader.desktop`) as v0.2.3, so both share settings and downloaded models. Its `.app` is also named `VoiceReader.app`, so unzip it in a different folder from the working one.
 
-- Hashing a large model after its download (about 15 s for 12B) shows no progress and cannot be cancelled.
 - The chat stream has no stall timeout. A server that stops sending without closing the connection waits until Stop.
 - The API key is on llama-server's command line, so other processes of the same user can see it. The server only listens on loopback.
 - The app-wide CSP is still `null`. The Markdown renderer is the protection against model-generated HTML; tightening the CSP is a separate follow-up (plan §3.2).
 
-- Smart Turn produced one false cut-off on a synthetic mid-sentence clip (a TTS voice reading a fragment with sentence-final intonation). It needs testing with real voices; the knobs are `complete_threshold` and `pause_ms` in `assistant_turn.rs`.
+- Smart Turn cut off a real breath at the old 300 ms `pause_ms` (2026-10-22), so the default is now 500 ms (1000 ms was tried and felt unresponsive). Every turn waits at least that long after you stop. A longer pause on a sentence that sounds complete can still be cut off: the synthetic `cut_off` clip still ends at p 0.86. If that happens with real voices, raise `complete_threshold` (0.9 would hold that clip, but the `long` clip ends at p 0.91, so 0.9 is close to the edge). The knobs are in `assistant_turn.rs`.
 - Loudspeakers can leak the end of a spoken answer into the next turn's pre-roll (300 ms push-to-talk, 800 ms auto). There is no echo cancellation; use headphones, or lower the pre-roll.
 - At 2× speed, a short first phrase followed by more than 5 s of model silence could be reported as a playback stall ([conversation.md](conversation.md)).
 - The memory-fit rule leaves out the separate allowance for ASR and TTS (about 1.3 GB while transcribing).
 
 ## Next steps
 
-**v0.3.0 development is complete (2026-10-20).** It is feature-frozen: further work goes to v0.3.1. Every Chat and Voice system prompt now carries today's date; with tools on, the newest user message also carries the time of day.
+**v0.3.0 is published.** Every Chat and Voice system prompt carries today's date (and, with tools on, the time zone). Changes since the release (not released yet): the catalogue is Gemma 4 E2B, E4B, 12B and 26B A4B plus Inkling 2 Mini, on llama.cpp v1.2.0 ([evidence](tools.md#five-models-on-llamacpp-v120-2026-12-24)); Smart Turn waits 0.5 s; the hash check after a download reports progress and can be cancelled; the time of day is gone from the prompt; models have a profile and a dialect ([profiles.md](profiles.md)); a chat shows a notice at 80% of the context ([context.md](context.md)). See [tools.md](tools.md#gemma-4-e2b-and-the-three-model-catalogue-2026-10-22) and [DECISIONS.md](../DECISIONS.md).
 
 **v0.3.1 candidates** (not started):
 - **Page fetching rework**, which also covers the review items left open: trimming pasted URLs, HTML extraction (`header`, `form`, the first `main`/`article`, empty pages) and non-UTF-8 charsets.
 - **"Latest" searches use the wrong year.** In macOS testing Gemma 4 12B searched for "newest small language models … 2024" with the 2026 date in its tools policy. Check whether the new date line in the system prompt fixes it; if not, add a policy line (changing the pinned policy wording means requalifying the Gemma models).
-- Older tool results summarised while idle (plan §11); MiMo memory measurement and requalification; a generated notices file for every crate the app links; sandbox behaviour tests that run by default.
+- **Context compaction:** summarise the turns about to be dropped instead of forgetting them; plan and risks in [context.md](context.md). Older tool results summarised while idle (plan §11) belongs with it.
+- **A `get_time` tool.** The prompt has the date but not the time of day, so "what time is it" is answered from nothing. A tool with a time-zone argument would fix that without putting the time back in the prompt.
+- A generated notices file for every crate the app links; sandbox behaviour tests that run by default.
 - **From the MiMo live test (2026-10-20), details in [tools.md](tools.md#live-test-findings-and-the-minicpm-and-mimo-work-2026-10-20):** the raw-tool-call answer, the search retry loop, the empty Python output and MiMo's qualification are fixed. Still open:
   - Search failures are indistinguishable (offline, blocked, changed page) and there is no back-off after one.
-  - Formatting adherence (Markdown, decimal wording) has never been measured for any model. Check whether my saved Voice prompt is the new default.
-  - MiniCPM is not verified for tools (decision needed: keep with the warning, block tools for it, or remove it).
-  - The 2026-10-20 evidence was produced on Windows; repeat it on the Mac before release.
+  - Formatting adherence (Markdown, decimal wording) is now counted for the saved harness answers (see [tools.md](tools.md#formatting-adherence-in-the-recorded-voice-answers)), but not for long free-form answers. Check whether a saved Voice prompt is the new default.
+  - Decided: MiniCPM and MiMo are removed from the catalogue (2026-10-22). An in-app way to delete their leftover files is not needed: only I had downloaded them.
+  - The 2026-10-20 and 2026-10-22 qualification evidence was produced on Windows. I ran the app on the Mac and it seems to work, but the qualification tests have not been re-run there.
 
 1. **macOS accepted:** I have finished the current app testing and UI review. Keep [conversation.md](conversation.md) and [tools.md](tools.md) as regression checklists; this is not a claim that every rare failure case was exercised individually.
 2. Commit the remaining tools/docs/version work when ready; the base Assistant is already committed in `5e62732`.
-3. **On Windows:** done (2026-10-20): I built and tested v0.3.0 and it works. Repeat the checks above, the tools/runtime packaging checks and the voice tests on the release artifact before publishing it. A live Brave key check has also passed (2026-10-20).
-4. Later: custom GGUF models from Hugging Face (model plus mmproj) and API endpoints (shown as "planned" on the Models page); tighten the CSP; per-model tuning of Smart Turn thresholds with real voices.
+3. **On Windows:** done (2026-10-20): I built and tested v0.3.0 and it works, and the published zip was re-packaged with the licence notices. Repeat the checks above, the tools/runtime packaging checks and the voice tests on each release artifact. A live Brave key check has also passed (2026-10-20).
+4. **For v0.4.0:** the Assistant upgrade (saved chats, files, customizable tools), still being discussed in [next-assistant-plan.md](next-assistant-plan.md). **On hold:** custom GGUF models on the same llama.cpp backend (weights plus projector), with their profile read from the server and overridable: phase 2 in [profiles.md](profiles.md). **Later, not a priority:** bring-your-own API keys for hosted models (OpenRouter, OpenAI, Claude, Gemini and similar), phase 3 there; both are shown as "planned" on the Models page. Also: tighten the CSP; per-model tuning of Smart Turn thresholds with real voices.

@@ -8,7 +8,7 @@ VoiceReader that crashed. The chat page and tool loop use `AssistantState::admit
 Plan sections implemented (`docs/v0.3.0_assistant_plan.md`):
 
 - §3.1: load and unload, a "loading" state while `/health` returns 503, the device label once ready, unload after 10 minutes idle, one model at a time.
-- §4.1 and §4.2: one pinned build (`b11718`) per OS, with its asset URL, size and SHA-256 compiled in.
+- §4.1 and §4.2: one pinned build (`b13368`) per OS, with its asset URL, size and SHA-256 compiled in.
 - §4.3: staging directory, cancellation, verify then extract, rename into a versioned directory.
 - §4.4: binds `127.0.0.1` on a free port, uses an app-generated API key, waits for `/health`, captures the log, notices when the process exits, and stops the server on app exit. Also orphan cleanup with an owner PID (Codex F5) and a Windows Job Object.
 - §5.1: the curated catalogue, pinned by Hugging Face revision and per-file SHA-256.
@@ -36,34 +36,38 @@ Both new modules are meant to compile only with `build-base`.
 
 ## Catalogue (`assistant_catalogue.rs`)
 
-- `BACKEND_VERSION = "b11718"`. The default context (32K) is chosen by the page (`src/assistant.ts`) and passed to `assistant_load`.
-- `backend_asset() -> Option<&PinnedFile>` returns the asset for the running platform. `backend_asset_for(os, arch)` takes the values of `std::env::consts::{OS, ARCH}`. Only `windows/x86_64` (`llama-b11718-bin-win-vulkan-x64.zip`, 32 307 966 bytes) and `macos/aarch64` (`llama-b11718-bin-macos-arm64.tar.gz`, 12 292 559 bytes) are supported. Every other platform gets `None`, and the status reports `platform_supported: false`.
-- `PinnedFile { file, size, sha256 }`. `url()` gives `https://github.com/ggml-org/llama.cpp/releases/download/b11718/<file>`.
-- `models()` lists the four models in a fixed order (small, mid, mid-high, large), sorted by memory at 32K because the tier recommendation walks it from the end (a test checks the order). `model_by_id(id)` looks one up.
-- `CatalogueModel` holds `id`, `label`, `tier` (`small|mid|mid_high|large`), `repo`, `revision` (40-hex commit), `weights`, `mmproj`, `image_token_estimate`, `thinking`, maximum context, sampling defaults and memory coefficients. Tool qualification is attached to the verified model IDs with pinned report tests. `file_url(file)` gives `https://huggingface.co/<repo>/resolve/<revision>/<file>`, never `main`.
-- `image_token_estimate` is 512 for all four (measured 329–338 tokens for a 1024×768 image on the first three; MiMo is not measured yet).
-- `thinking` is `ThinkingControl::ChatTemplateKwarg("enable_thinking")` for all four. The chat code sends it as `chat_template_kwargs: {"enable_thinking": bool}`. It is an enum so a future model can use another mechanism.
+- `BACKEND_VERSION = "b13368"`, shown as `BACKEND_RELEASE = "v1.2.0"`. Since v1.0.0 (November 2026) llama.cpp has numbered stable releases, but they contain no binaries: each names the nightly build it was cut from (`nightly-tag.txt`). So the app downloads, pins and stores the build `b13368` and shows the release name. To update, take the build named by the newest stable release, not the newest nightly.
+- After a backend install or a model download, `remove_superseded` deletes other `b…` builds and other revisions of catalogue models, because an update would otherwise leave gigabytes behind. It touches only names it recognises, follows no symlink, and does nothing while a server runs or is in use by another window.
+- The default context (32K) is chosen by the page (`src/assistant.ts`) and passed to `assistant_load`.
+- `backend_asset() -> Option<&PinnedFile>` returns the asset for the running platform. `backend_asset_for(os, arch)` takes the values of `std::env::consts::{OS, ARCH}`. Only `windows/x86_64` (`llama-b13368-bin-win-vulkan-x64.zip`, 30 696 248 bytes) and `macos/aarch64` (`llama-b13368-bin-macos-arm64.tar.gz`, 17 629 551 bytes) are supported. Every other platform gets `None`, and the status reports `platform_supported: false`.
+- `PinnedFile { file, size, sha256 }`. `url()` gives `https://github.com/ggml-org/llama.cpp/releases/download/b13368/<file>`.
+- `models()` lists the five models in a fixed order (small to extra large), sorted by memory at 32K because the recommendation walks it from the end (a test checks the order). `model_by_id(id)` looks one up.
+- `CatalogueModel` holds `id`, `label`, `tier` (`small|mid|large|extra-large`), `repo`, `revision` (40-hex commit), `weights`, `mmproj`, `image_token_estimate`, `thinking`, maximum context, sampling defaults and memory coefficients. Tool qualification is attached to the verified model IDs with pinned report tests. `file_url(file)` gives `https://huggingface.co/<repo>/resolve/<revision>/<file>`, never `main`.
+- `image_token_estimate` is 512 for the Gemma models (a 1024×768 image with a short question is about 310 prompt tokens in total) and 768 for Inkling (563 in total).
+- `recommendable` is false for Inkling: it reasons before every answer, so it is offered but never suggested.
+- `thinking` is `ThinkingControl::ChatTemplateKwarg("enable_thinking")` for Gemma, sent as `chat_template_kwargs: {"enable_thinking": bool}`, and `ThinkingControl::ReasoningEffort { on: "high", off: "none" }` for Inkling, whose template takes a word instead. See [profiles.md](profiles.md).
 
 | id | Download total (bytes) |
 |---|---|
-| `minicpm-v-4.7-1b` | 1 782 121 664 |
-| `gemma-4-e4b` | 6 116 679 616 |
-| `mimo-v2.6-9b` | 6 759 215 168 |
-| `gemma-4-12b` | 7 541 539 200 |
+| `gemma-4-e2b` | 4 170 150 816 |
+| `gemma-4-e4b` | 5 206 068 448 |
+| `gemma-4-12b` | 6 891 472 640 |
+| `gemma-4-26b-a4b` | 15 442 105 888 |
+| `inkling-2-mini` | 18 269 108 896 |
 
 ## Verified downloader (`model_download.rs`)
 
 ```rust
-pub(crate) async fn download_verified_file<F: FnMut(u64)>(
+pub(crate) async fn download_verified_file<F: FnMut(DownloadStage)>(
     client: &reqwest::Client, url: &str, expected_size: u64, expected_sha256: &str,
     target: &Path, cancel: &AtomicBool, on_progress: F) -> anyhow::Result<()>
 ```
 
 - The file is written to `<target>.part`. A later call resumes with `Range: bytes=<have>-`. The part is restarted when the server ignores the range (no 206) or when the part is larger than expected. A download that grows past the expected size is discarded.
 - `cancel` is checked at least every 250 ms: while waiting for the response headers (a server that accepts the connection and never answers can still be cancelled) and while data arrives, including when the connection stalls. Cancelling returns `DownloadCancelled` inside the `anyhow::Error`, which displays as "Download cancelled.". Detect it with `err.is::<DownloadCancelled>()`. The `.part` file is kept.
-- Once all bytes have arrived, `finalize_part_file(part, target, sha256)` hashes the part in 1 MiB blocks on a blocking thread. On a match it renames the part to `target`. On a mismatch it deletes the part and returns an error naming the file, and `target` is never created.
+- Once all bytes have arrived, the part is hashed in 1 MiB blocks on a blocking thread (`sha256_reporting`). The async side wakes every 250 ms, reports `DownloadStage::Verifying { done, total }`, and sets a stop flag when `cancel` is set, so a cancel during hashing ends it within one block with `DownloadCancelled` and keeps the complete `.part` (the next attempt only hashes it). On a match the part is renamed to `target`. On a mismatch it is deleted and an error names the file, and `target` is never created. Dropping the future also stops the hash.
 - If `target` already exists, it is hashed before anything else (review finding F1). A matching file is kept and the download is skipped. A file with the wrong size or hash is deleted and downloaded again, so a corrupted or swapped file never passes on its size alone. This hash only runs when a download is requested. In a debug build, hashing the 1.8 GB small model takes over a minute because `sha2` is unoptimised; release builds are much faster.
-- `on_progress(bytes_of_this_file)` is called at the start, at most every 250 ms, and at the end.
+- `on_progress(DownloadStage)` is called at the start, at most every 250 ms, and at the end of each stage: `Downloading(bytes_of_this_file)`, then `Verifying { done, total }` while hashing. Hashing an existing target before a download is reported the same way. `DownloadProgress` (the `assistant:download-progress` event) carries `verifying: { done, total } | null`, and the Models page shows "Verifying <file>: x of y MB".
 - `sha256_file(path)` and `part_path(target)` are also `pub(crate)`.
 
 ## On-disk layout
@@ -75,16 +79,16 @@ The root is `<engine data dir>/assistant`, beside the app's other models:
 - `VOICEREADER_DATA_DIR`, when set, replaces the engine data dir in both.
 
 ```
-<root>/backend/b11718/                   installed backend (the extracted archive)
-<root>/backend/b11718/llama-b11718/...   macOS: the archive has this top-level folder
-<root>/backend/.staging-b11718/          download and extraction staging
+<root>/backend/b13368/                   installed backend (the extracted archive)
+<root>/backend/b13368/llama-b13368/...   macOS: the archive has this top-level folder
+<root>/backend/.staging-b13368/          download and extraction staging
     <asset file>(.part)                  the archive, then extract/ while extracting
 <root>/models/<model id>/<revision>/<file>(.part)
 <root>/run/server.json                   run record while a server runs
 <root>/run/load.lock                     admission lock file (empty)
 ```
 
-"Backend installed" means `llama-server` (`llama-server.exe` on Windows) exists somewhere in the first four levels under `backend/b11718/`. The directory containing it is used as the working directory when the server starts.
+"Backend installed" means `llama-server` (`llama-server.exe` on Windows) exists somewhere in the first four levels under `backend/b13368/`. The directory containing it is used as the working directory when the server starts.
 
 A model is installed when both of its files exist with their pinned sizes. `status()` checks sizes only, because hashing several GB on every status call is too slow. The hash is verified when the file is downloaded, and again whenever `assistant_download_model` runs for an existing file.
 
@@ -95,9 +99,9 @@ A model is installed when both of its files exist with their pinned sizes. `stat
 1. `download_verified_file` downloads the archive into the staging directory.
 2. The archive is extracted with the system bsdtar into `staging/extract`: `/usr/bin/tar -xzf` on macOS, or `%SystemRoot%\System32\tar.exe -xf` on Windows, spawned with `CREATE_NO_WINDOW`. bsdtar keeps symlinks and executable bits, and it refuses `..` and absolute member paths by default.
 3. If no server binary is found, the extract directory is deleted and an error is returned.
-4. Any existing `backend/b11718` is removed, `extract` is renamed into place, and the staging directory is deleted.
+4. Any existing `backend/b13368` is removed, `extract` is renamed into place, and the staging directory is deleted.
 
-Before creating staging and before any `remove_dir_all` or rename, the install checks `<root>`, `<root>/backend`, the staging directory, `staging/extract` and `backend/b11718` with `symlink_metadata`. If any of them is a symbolic link, the install stops with "Refusing to install the Assistant backend: <path> is a symbolic link. Remove it and try again." (review finding F2). Without this check, a symlinked staging directory would let the cleanup delete files outside the root. On Windows, `is_symlink()` also covers junctions.
+Before creating staging and before any `remove_dir_all` or rename, the install checks `<root>`, `<root>/backend`, the staging directory, `staging/extract` and `backend/b13368` with `symlink_metadata`. If any of them is a symbolic link, the install stops with "Refusing to install the Assistant backend: <path> is a symbolic link. Remove it and try again." (review finding F2). Without this check, a symlinked staging directory would let the cleanup delete files outside the root. On Windows, `is_symlink()` also covers junctions.
 
 If extraction fails, only the extract directory is reset. The verified archive stays, so a retry extracts it again without downloading. A cancelled or interrupted download keeps its `.part` file for resume.
 
@@ -115,7 +119,7 @@ llama-server --host 127.0.0.1 --port <free port> --api-key <48 alphanumeric char
 
 `-ngl` and `--fit` are not passed, because llama.cpp's default `--fit` decides the offload.
 
-`-lv 4` is an addition to the ticket's command line. At the default verbosity, build b11718 prints only about 9 lines and no device or offload information, which I checked on macOS. At level 4 it prints the Metal/Vulkan device, `using device ...` and `offloaded N/M layers`, plus about 26 lines of slot and timing information per request. It does not log prompt or answer text, and it masks the API key as `****<last 4>`.
+`-lv 4` is an addition to the ticket's command line. At the default verbosity, build b13368 prints only about 9 lines and no device or offload information, which I checked on macOS. At level 4 it prints the Metal/Vulkan device, `using device ...` and `offloaded N/M layers`, plus about 26 lines of slot and timing information per request. It does not log prompt or answer text, and it masks the API key as `****<last 4>`.
 
 - **Log:** stdout and stderr are read line by line on two threads into memory: the last 500 lines, plus the first 400 lines for the startup report. The full API key is replaced with `<api-key>` in every captured line. Error messages include the last 20 lines.
 - **Readiness:** `GET /health` (with the bearer key; llama.cpp does not require it there) is polled every 250 ms until it returns 200. 503 means the model is still loading. The client used for it is built with `.no_proxy()`, so the key never goes through `HTTP_PROXY` or a system proxy (review finding F7). The download client keeps proxy support. If the process exits during startup, the load fails with its exit status and the log tail. The load times out after 300 s.
@@ -193,7 +197,7 @@ JS argument names are camelCase. Payloads are snake_case. Errors are readable st
 
 `assistant_delete_model` holds the download slot and the in-process load lock while it runs, so no download or load can start meanwhile. It refuses while any Assistant download runs, while the model is answering a chat request, and while another VoiceReader window runs the Assistant. A model loaded in this window is unloaded first. A load that was waiting for the lock re-checks that the model is still installed.
 
-`assistant_load` also refuses a context above the model's trained limit (`max_context`: MiniCPM 256K, Gemma 4 E4B 128K, MiMo-V2.6 9B 256K, Gemma 4 12B 256K).
+`assistant_load` also refuses a context above the model's trained limit (`max_context`: Gemma 4 E2B 128K, Gemma 4 E4B 128K, Gemma 4 12B and 26B 256K, Inkling 2 Mini 1M).
 
 Only one download (backend or model) runs at a time. A second request fails with "Another Assistant download is already running.".
 
@@ -201,17 +205,17 @@ Only one download (backend or model) runs at a time. A second request fails with
 {
   "platform_supported": true,
   "backend_installed": true,
-  "backend_version": "b11718",
-  "backend_download_bytes": 12292559,
-  "models": [{"id": "minicpm-v-4.7-1b", "label": "MiniCPM-V 4.7 1B", "tier": "small", "download_bytes": 1782121664, "installed": true,
-              "max_context": 262144, "memory_estimate": {"ctx_size": 32768, "gpu_mib": 2123, "host_mib": 176, "measured": true}}],
+  "backend_version": "v1.2.0",
+  "backend_download_bytes": 17629551,
+  "models": [{"id": "gemma-4-e2b", "label": "Gemma 4 E2B", "tier": "small", "download_bytes": 4170150816, "installed": true,
+              "max_context": 131072, "memory_estimate": {"ctx_size": 32768, "gpu_mib": 2972, "host_mib": 1875, "measured": true}}],
   "download": null,
-  "server": {"state": "ready", "model_id": "minicpm-v-4.7-1b", "ctx_size": 32768, "device_label": "Metal: Apple M2 Max", "error": null}
+  "server": {"state": "ready", "model_id": "gemma-4-e2b", "ctx_size": 32768, "device_label": "Metal: Apple M2 Max", "error": null}
 }
 ```
 
 - `server.state` is one of `stopped|starting|ready|in_use_elsewhere|error`.
-- `download` is `null` or `{"kind": "backend|model", "id": "<model id or b11718>"}`.
+- `download` is `null` or `{"kind": "backend|model", "id": "<model id or b13368>"}`.
 
 Events, emitted with `emit_all`:
 
@@ -246,7 +250,7 @@ What the unit tests cover:
 - binary lookup in nested and flat directories
 - failed extraction installs nothing; `tar.gz` extraction on macOS
 - layout paths
-- device-label parsing: Vulkan, partial offload, Metal (including real b11718 lines), CPU, unknown
+- device-label parsing: Vulkan, partial offload, Metal (including real b13368 lines), CPU, unknown
 - log buffer bounds
 - the idle rule and `UseGuard` counting
 - one download at a time
@@ -294,7 +298,7 @@ The Windows-only code (the Job Object, process probes, `tar.exe` and `CREATE_NO_
 
 1. **Unit tests:** `cargo test --features build-base assistant_` and `model_download::`. Expected: all pass, including `assistant_system_probe_sees_this_process` and `assistant_status_reports_in_use_elsewhere_from_the_record`, which use real Windows process APIs, `assistant_unload_removes_only_the_record_of_the_server_it_stopped`, which spawns `PING.EXE` as a stand-in server, and `assistant_admission_is_exclusive_across_instances`, which checks that `LockFileEx` conflicts between two handles in one process. The symlink tests are unix-only.
 2. **Vulkan zip installs and runs:** run the install test and then the end-to-end test above.
-   - Expected: `llama-server.exe` is under `<root>\backend\b11718\` (the zip is flat) and `.staging-b11718` is gone.
+   - Expected: `llama-server.exe` is under `<root>\backend\b13368\` (the zip is flat) and `.staging-b13368` is gone.
    - `--version` prints build 11718.
    - The load becomes ready with a label like `Vulkan: NVIDIA GeForce RTX 5090`.
    - No console window appears for tar or the server.
@@ -328,17 +332,16 @@ The Windows-only code (the Job Object, process probes, `tar.exe` and `CREATE_NO_
 I have tested and accepted the current macOS app. Keep these lifecycle checks for regression testing; force-quit/orphan edge cases are not individually signed off by that acceptance.
 
 - Install from the UI.
-- Check `xattr -l <root>/backend/b11718/llama-b11718/llama-server` shows no `com.apple.quarantine`. The binary ran without a Gatekeeper prompt in the tests.
+- Check `xattr -l <root>/backend/b13368/llama-b13368/llama-server` shows no `com.apple.quarantine`. The binary ran without a Gatekeeper prompt in the tests.
 - Quit the app while a model is loaded. Expected: no `llama-server` remains (`pgrep llama-server`).
 - Force-quit the app (`kill -9`) while loaded. Expected: the server keeps running as an orphan (macOS has no Job Object), and the next load stops it.
 
 ## Known gaps and next steps
 
 - No disk-space check before a download. Plan §4.3 step 1 asks to show the required downloads and space. The status provides the sizes; the UI shows them.
-- Hashing after a download (up to about 15 s for the large model) sends no progress and cannot be cancelled. The UI sits at 100% during it.
 - There is no fallback to the last working context size when a load fails (plan §5.3). The caller gets the error and the log tail.
 - On Windows, stopping is immediate termination, not a graceful exit.
 - The API key is visible on the server's command line to other processes of the same user. llama.cpp also has `--api-key-file` if that ever matters.
-- Memory estimates and `--list-devices` hardware detection are implemented. MiMo coefficients are estimated rather than measured; the fit rule still omits the additional ASR/TTS allowance. Windows device labels and RAM/VRAM splits still need native validation.
+- Memory estimates and `--list-devices` hardware detection are implemented. All five models' coefficients are measured on Windows/Vulkan; the fit rule still omits the additional ASR/TTS allowance. On the Windows test machine llama.cpp picked the discrete RTX 5090 (Vulkan1) over the integrated AMD GPU (Vulkan0) by itself; other Windows hardware combinations are unchecked.
 - The licence notice is installed but not shown in the UI.
 - Next: the Windows checks above, including tools/runtime packaging and voice integration. Push-to-talk, spoken replies, automatic sending and tools are already integrated; their guides are linked from [README.md](README.md).

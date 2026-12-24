@@ -1818,6 +1818,18 @@ td:last-child {
   overflow-wrap: anywhere;
 }
 
+/* "This chat is getting long": a quiet notice above the composer (Chat) and above the transcript (Voice). */
+.assistant-context-notice {
+  margin: 0;
+  padding: 6px 10px;
+  border-left: 3px solid var(--s3-ink);
+  border-radius: 4px;
+  background: var(--surface-hover);
+  color: var(--s3-ink);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
 /* Top bar */
 .assistant-topbar {
   position: sticky;

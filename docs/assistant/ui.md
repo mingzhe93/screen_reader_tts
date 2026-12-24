@@ -47,7 +47,7 @@ Tauri v1: `invoke` argument names are camelCase, payload fields are snake_case.
 | `assistant_chat_cancel` | `{ requestId }` | nothing |
 | `assistant_get_prompts` | none | `{ chat, voice, chat_default, voice_default }` |
 | `assistant_set_prompts` | `{ chat: string \| null, voice: string \| null }` (null resets that prompt) | the same payload; rejects with a readable string (for example a prompt that is too long) |
-| `assistant_hardware` | `{}` or `{ refresh: true }` | `{ total_ram_mib, unified_memory, devices: [{ name, total_mib, free_mib, integrated }], devices_known, recommended_tier, reason }` |
+| `assistant_hardware` | `{}` or `{ refresh: true }` | `{ total_ram_mib, unified_memory, devices: [{ name, total_mib, free_mib, integrated }], devices_known, recommended_model, reason }` |
 | `assistant_read_dropped_image` | `{ path }` | a data URL |
 | `speak_text` (existing) | `{ text }` | existing result |
 | `assistant_mic_*`, `assistant_voice_respond`, `assistant_voice_cancel` | see [conversation.md](conversation.md) | |
@@ -104,7 +104,7 @@ In voice mode `.assistant-messages` and the composer are hidden and `.assistant-
 - **Discrete GPU** (the largest non-integrated device): budget = `total_mib − 1024`. ✅ "Fits in GPU memory" if gpu ≤ budget, otherwise ⚠️ "Won't fit in GPU memory; parts run on the CPU and it will be slower" with spill = gpu − budget. In both cases ⛔ "Likely to run out of memory" if host + spill exceeds 50% of system RAM.
 - `total_ram_mib` of 0 gives ⚠️ "Memory could not be checked", never a fit.
 
-The panel shows icon, label and detail. All model badges read **Memory**; MiMo’s tooltip retains the distinction that its coefficients are calculated rather than measured. The Models page shows a 10 px dot (`.assistant-fit-dot.fit-fits|fit-tight|fit-over`: accent, amber, danger) at 32K with "At 32K context: …" as tooltip and accessible name. The plan's extra allowance for ASR and TTS models loaded at the same time is not included yet.
+The panel shows icon, label and detail. All model badges read **Memory**; every catalogue model's figures are measured. The Models page shows a 10 px dot (`.assistant-fit-dot.fit-fits|fit-tight|fit-over`: accent, amber, danger) at 32K with "At 32K context: …" as tooltip and accessible name. The plan's extra allowance for ASR and TTS models loaded at the same time is not included yet.
 
 `assistant-hardware.ts` asks `assistant_hardware` once at start (shared by both pages; a failed query is retried by the next `ensureHardware`). Every status passes `backend_installed` to `noteBackendInstalled`; the first time the backend is installed while `devices_known` is false, it asks again with `{ refresh: true }`, once per session. The newest reply wins.
 
@@ -112,8 +112,8 @@ The panel shows icon, label and detail. All model badges read **Memory**; MiMo�
 
 The card sits under the Models page's "Assistant" group heading (added in `main.ts` by the coordinator), so it has no title of its own: a short description, then the rows, then the muted line "Custom GGUF models from Hugging Face and API endpoints are planned for a later version."
 
-- **Backend row**: "llama.cpp backend (b11718, 12 MB)" from `backend_version` and `backend_download_bytes`. **Install** while not installed (disabled while another download runs), then a progress bar and **Cancel** while installing, then "Installed". No delete.
-- **Model rows**: name, tier, size, **Memory** badge (tooltip: the 32K estimate), the fit dot, and **Recommended** (accent badge, tooltip = `reason`) on the model whose tier is `recommended_tier`. **Download** while not installed; disabled until the backend is installed ("Install the llama.cpp backend first") and while any download runs. Progress and **Cancel** while downloading. **Delete** once installed: two steps, "Delete X GB?" (`makeConfirmButton`).
+- **Backend row**: "llama.cpp backend (v1.2.0, 31 MB)" from `backend_version` and `backend_download_bytes`. **Install** while not installed (disabled while another download runs), then a progress bar and **Cancel** while installing, then "Installed". No delete.
+- **Model rows**: name, tier, size, **Memory** badge (tooltip: the 32K estimate), the fit dot, and **Recommended** (accent badge, tooltip = `reason`) on the model whose id is `recommended_model`. **Download** while not installed; disabled until the backend is installed ("Install the llama.cpp backend first") and while any download runs. Progress and **Cancel** while downloading. **Delete** once installed: two steps, "Delete X GB?" (`makeConfirmButton`).
 - Downloads never start by themselves. The backend allows one at a time.
 - Progress comes from `assistant:download-progress` and is painted in place; a progress event that beats the status announcing the download marks it active.
 - A `generation` counter drops replies older than the newest status event. When a command's reply is stale, the card fetches `assistant_status` again.
@@ -190,10 +190,10 @@ The redesign was exercised in a browser (Vite dev server) against a temporary mo
 Regression checklist with the real backend (`npm run desktop:dev` or the packaged app). I have tested and accepted the current UI and Assistant/tools behavior on Apple Silicon macOS, including the final spacing/alignment and Voice decimal prompt. I have since tested it on Windows too, and it works (2026-10-20). The list remains useful for repeat testing; individual edge cases are not marked complete without a specific record.
 
 1. **Clean profile.** Open Assistant. Expect the top bar to say "No Assistant model installed" with Open Models, the same empty state in the conversation area, and no download buttons. Press Open Models: the Models page opens.
-2. **Install the backend.** On the Models page, the backend row reads "llama.cpp backend (b11718, … MB)" and the model Download buttons are disabled with the tooltip "Install the llama.cpp backend first". Press Install: progress and Cancel appear. Cancel mid-way: no error, Install returns. Install again to the end: the row says "Installed" and Download buttons enable. On Windows, hover the fit dots afterwards: they should name your GPU (the devices are re-read after install).
+2. **Install the backend.** On the Models page, the backend row reads "llama.cpp backend (v1.2.0, … MB)" and the model Download buttons are disabled with the tooltip "Install the llama.cpp backend first". Press Install: progress and Cancel appear. Cancel mid-way: no error, Install returns. Install again to the end: the row says "Installed" and Download buttons enable. On Windows, hover the fit dots afterwards: they should name your GPU (the devices are re-read after install).
 3. **Recommended and fit.** Exactly one model shows Recommended; its tooltip gives a reason matching your hardware. On a discrete GPU with ≤ 8 GB, the 12B dot should be amber ("Won't fit in GPU memory…"). On a 16 GB Mac, check the E4B dot against the measured memory use.
 4. **Download.** Press Download on Small: progress with file name, MB and percent; other Download buttons are disabled. Cancel and retry; let it finish: "Downloaded." and a Delete button.
-5. **Auto-load.** Open the Assistant page. The picker shows "MiniCPM-V 4.7 1B · Small", the pill goes "Loading model…" then "Ready · <device>" with no click.
+5. **Auto-load.** Open the Assistant page. The picker shows "Gemma 4 E2B · Small", the pill goes "Loading model…" then "Ready · <device>" with no click.
 6. **Switch model.** With two models installed, choose the other in the picker: the pill shows loading, then Ready with the new model; the llama-server log shows a restart.
 7. **Eject and Load.** Press Eject: the pill says Stopped and the button says Load. Press Load: it loads again.
 8. **Context and fit.** Open the panel, choose 16K: "The loaded model uses 32K tokens." and Reload now appear; press it, and the server log shows the new context. Choose a context above the model's limit: the option is disabled with a tooltip. Watch the fit line change as you pick 128K or 256K.
@@ -204,6 +204,7 @@ Regression checklist with the real backend (`npm run desktop:dev` or the package
 13. **Voice switch.** Choose Voice: the talk button and transcript replace the chat; the panel shows Voice instead of Reasoning. Choose Chat: the chat conversation is still there. The voice checks are in [conversation.md](conversation.md).
 14. **Delete.** On the Models page, Delete the loaded model (two clicks): it unloads and the Assistant page returns to its picker without that model, or to the empty state if none is left.
 15. **Light and dark theme.** Check both on both pages; the pill, fit colours, tabs, code blocks and the Thinking block should be legible.
+16. **"Getting long" notice.** Choose the 8K context and reload. In Chat, paste a long text (about 2,000 words) and send it, then keep going until the answer ends: a notice appears above the composer reading "This chat is getting long (NN% full)…", with NN at least 80. Press New chat: it disappears. Do the same in Voice: the notice appears above the transcript. Reload the model with 32K: it disappears. A stopped answer keeps the notice that was already showing.
 
 ## Known gaps and next steps
 

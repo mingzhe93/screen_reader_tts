@@ -488,6 +488,110 @@ limitations under the License.
 ~~~~
 
 
+chrono-tz 0.10.4
+========================================================================
+Chrono-TZ is dual-licensed under the MIT License and Apache 2.0 Licence.
+The licenses do not apply to files in the tzdb folder which are in the
+public domain. parse-zoneinfo was forked from zoneinfo-parse, which
+was originally created by Benjamin Sago under the MIT license.
+
+Copyright (c) 2016-2024 Benjamin Sago & the chronotope maintainers
+
+The MIT License
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+
+encoding_rs 0.8.35
+========================================================================
+encoding_rs is copyright Mozilla Foundation.
+
+Licensed under the Apache License, Version 2.0
+<LICENSE-APACHE or
+https://www.apache.org/licenses/LICENSE-2.0> or the MIT
+license <LICENSE-MIT or https://opensource.org/licenses/MIT>,
+at your option. All files in the project carrying such
+notice may not be copied, modified, or distributed except
+according to those terms.
+
+This crate includes data derived from the data files supplied
+with the WHATWG Encoding Standard, which, when incorporated into
+source code, are licensed under the BSD 3-Clause License
+<LICENSE-WHATWG>.
+
+Test code within encoding_rs is dedicated to the Public Domain when so
+designated (see the individual files for PD/CC0-dedicated sections).
+
+Copyright Mozilla Foundation
+
+Permission is hereby granted, free of charge, to any
+person obtaining a copy of this software and associated
+documentation files (the "Software"), to deal in the
+Software without restriction, including without
+limitation the rights to use, copy, modify, merge,
+publish, distribute, sublicense, and/or sell copies of
+the Software, and to permit persons to whom the Software
+is furnished to do so, subject to the following
+conditions:
+
+The above copyright notice and this permission notice
+shall be included in all copies or substantial portions
+of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF
+ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED
+TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A
+PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT
+SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
+CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
+OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
+IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
+DEALINGS IN THE SOFTWARE.
+
+Copyright © WHATWG (Apple, Google, Mozilla, Microsoft).
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are met:
+
+1. Redistributions of source code must retain the above copyright notice, this
+   list of conditions and the following disclaimer.
+
+2. Redistributions in binary form must reproduce the above copyright notice,
+   this list of conditions and the following disclaimer in the documentation
+   and/or other materials provided with the distribution.
+
+3. Neither the name of the copyright holder nor the names of its
+   contributors may be used to endorse or promote products derived from
+   this software without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
+AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE
+FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
+DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR
+SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER
+CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,
+OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+
 ========================================================================
 MPL-2.0 components: cssparser 0.31.2, cssparser-macros 0.6.1, dtoa-short 0.3.5, selectors 0.25.0
 ========================================================================
@@ -874,10 +978,10 @@ Exhibit B - "Incompatible With Secondary Licenses" Notice
 ========================================================================
 Rust crates included with the Assistant tools
 ========================================================================
-The tools features (wasmtime, wasmtime-wasi, scraper, chrono) and the crates they
+The tools features (wasmtime, wasmtime-wasi, scraper, chrono, chrono-tz, encoding_rs) and the crates they
 depend on, on macOS arm64 and Windows x64, with the licence each declares. Several
 are also used by other parts of VoiceReader. Generated from `cargo metadata` on
-2026-10-20.
+2026-10-20; chrono-tz and its crates added on 2026-12-24.
 
 addr2line 0.25.1: Apache-2.0 OR MIT
 ahash 0.8.12: MIT OR Apache-2.0
@@ -898,6 +1002,7 @@ cap-std 3.4.6: Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT
 cap-time-ext 3.4.6: Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT
 cfg-if 1.0.4: MIT OR Apache-2.0
 chrono 0.4.43: MIT OR Apache-2.0
+chrono-tz 0.10.4: MIT OR Apache-2.0
 cobs 0.3.0: MIT OR Apache-2.0
 convert_case 0.4.0: MIT
 core-foundation-sys 0.8.7: MIT OR Apache-2.0
@@ -991,10 +1096,12 @@ parking_lot_core 0.9.12: MIT OR Apache-2.0
 percent-encoding 2.3.2: MIT OR Apache-2.0
 phf 0.10.1: MIT
 phf 0.11.3: MIT
+phf 0.12.1: MIT
 phf_generator 0.11.3: MIT
 phf_macros 0.11.3: MIT
 phf_shared 0.10.0: MIT
 phf_shared 0.11.3: MIT
+phf_shared 0.12.1: MIT
 pin-project-lite 0.2.16: Apache-2.0 OR MIT
 pin-utils 0.1.0: MIT OR Apache-2.0
 postcard 1.1.3: MIT OR Apache-2.0

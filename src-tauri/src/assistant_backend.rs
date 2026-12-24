@@ -19,9 +19,9 @@ use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Manager, State};
 
 use crate::assistant_catalogue::{
-    backend_asset, model_by_id, models, CatalogueModel, MemoryEstimate, ModelTier, SamplingDefaults, BACKEND_VERSION,
+    backend_asset, model_by_id, models, CatalogueModel, MemoryEstimate, ModelTier, SamplingDefaults, BACKEND_RELEASE, BACKEND_VERSION,
 };
-use crate::model_download::{download_verified_file, DownloadCancelled};
+use crate::model_download::{download_verified_file, DownloadCancelled, DownloadStage};
 
 /// Emitted with an [`AssistantStatus`] whenever install, download or server state changes.
 pub(crate) const STATUS_EVENT: &str = "assistant:status";
@@ -68,6 +68,7 @@ const CREATE_NO_WINDOW: u32 = 0x08000000;
 pub(crate) struct AssistantStatus {
     pub platform_supported: bool,
     pub backend_installed: bool,
+    /// The stable llama.cpp release, for display (`v1.2.0`).
     pub backend_version: String,
     pub backend_download_bytes: u64,
     pub models: Vec<ModelStatus>,
@@ -114,7 +115,7 @@ pub(crate) struct HardwareDevice {
     pub integrated: bool,
 }
 
-/// This computer's memory and GPUs, and the model tier recommended for it (plan §5.2).
+/// This computer's memory and GPUs, and the one model recommended for it (plan §5.2).
 #[derive(Debug, Clone, Serialize)]
 pub(crate) struct AssistantHardware {
     pub total_ram_mib: u64,
@@ -124,13 +125,15 @@ pub(crate) struct AssistantHardware {
     /// False when the backend is not installed (or its device check failed), so GPU memory
     /// is unknown and only RAM was considered.
     pub devices_known: bool,
-    pub recommended_tier: ModelTier,
+    /// Catalogue id. A model rather than a tier, because a tier can hold several.
+    pub recommended_model: String,
     pub reason: String,
 }
 
 /// What the Assistant diagnostics panel shows. Never contains the API key.
 #[derive(Debug, Clone, Serialize)]
 pub(crate) struct AssistantDiagnostics {
+    /// Release and build tag (`v1.2.0, b13368`).
     pub backend_version: String,
     pub platform_asset: Option<String>,
     pub assistant_root: String,
@@ -165,6 +168,28 @@ pub(crate) struct DownloadProgress {
     /// Bytes across the whole item (both files of a model).
     pub downloaded: u64,
     pub total: u64,
+    /// Set while `file` is being hashed after its download (seconds for a multi-GB model):
+    /// the page shows this instead of the download figures.
+    pub verifying: Option<VerifyProgress>,
+}
+
+/// Bytes of one file hashed so far.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+pub(crate) struct VerifyProgress {
+    pub done: u64,
+    pub total: u64,
+}
+
+impl DownloadProgress {
+    /// The event for `stage` of `file`, which starts `offset` bytes into an item of `total`.
+    fn at_stage(kind: DownloadKind, id: &str, file: &crate::assistant_catalogue::PinnedFile, offset: u64, total: u64, stage: DownloadStage) -> Self {
+        let (downloaded, verifying) = match stage {
+            DownloadStage::Downloading(bytes) => (offset + bytes, None),
+            // The file is fully downloaded by now: keep the bar's figures, add the hashing.
+            DownloadStage::Verifying { done, total } => (offset + file.size, Some(VerifyProgress { done, total })),
+        };
+        Self { kind, id: id.to_string(), file: file.file.to_string(), downloaded, total, verifying }
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
@@ -1319,7 +1344,7 @@ impl AssistantState {
             .or_else(|| self.inner.last_log().as_ref().map(|log| lock_log(log).tail(DIAGNOSTICS_LOG_LINES)))
             .unwrap_or_default();
         AssistantDiagnostics {
-            backend_version: BACKEND_VERSION.to_string(),
+            backend_version: format!("{BACKEND_RELEASE}, {BACKEND_VERSION}"),
             platform_asset: backend_asset().map(|asset| asset.file.to_string()),
             assistant_root: layout.root.display().to_string(),
             server_binary: layout.server_binary().map(|path| path.display().to_string()),
@@ -1359,7 +1384,7 @@ impl AssistantState {
         AssistantStatus {
             platform_supported: asset.is_some(),
             backend_installed: asset.is_some() && layout.server_binary().is_some(),
-            backend_version: BACKEND_VERSION.to_string(),
+            backend_version: BACKEND_RELEASE.to_string(),
             backend_download_bytes: asset.map(|asset| asset.size).unwrap_or(0),
             models: models()
                 .iter()
@@ -1459,22 +1484,36 @@ impl AssistantState {
             asset.sha256,
             &archive,
             &self.inner.cancel_download,
-            |downloaded| {
-                on_progress(DownloadProgress {
-                    kind: DownloadKind::Backend,
-                    id: BACKEND_VERSION.to_string(),
-                    file: asset.file.to_string(),
-                    downloaded,
-                    total: asset.size,
-                })
-            },
+            |stage| on_progress(DownloadProgress::at_stage(DownloadKind::Backend, BACKEND_VERSION, asset, 0, asset.size, stage)),
         )
         .await?;
 
         let (archive_path, staging_dir, final_dir) = (archive.clone(), staging.clone(), layout.backend_dir());
         tokio::task::spawn_blocking(move || extract_and_install(&archive_path, &staging_dir, &final_dir))
             .await
-            .map_err(|err| anyhow!("Backend installation failed: {err}"))?
+            .map_err(|err| anyhow!("Backend installation failed: {err}"))??;
+        self.remove_superseded(layout.root.join("backend"), BACKEND_VERSION, is_backend_build).await;
+        Ok(())
+    }
+
+    /// Removes what an earlier app version installed in `parent` once its replacement `keep` is
+    /// in place: older llama.cpp builds, or older revisions of one model. Without this an update
+    /// would leave gigabytes behind that no button in the app can delete. Skipped, not failed,
+    /// when another VoiceReader window may be using them.
+    async fn remove_superseded(&self, parent: PathBuf, keep: &'static str, is_ours: fn(&str) -> bool) {
+        let inner = &self.inner;
+        let _load = inner.load_lock.lock().await;
+        let Ok(_admission) = LoadLock::acquire(&inner.layout.load_lock_path(), LOAD_LOCK_TIMEOUT).await else { return };
+        let running = {
+            let mut slot = inner.slot();
+            inner.reap_exited(&mut slot);
+            slot.process.is_some()
+        };
+        if running || inner.stopping.load(Ordering::SeqCst) > 0 || self.status().server.state == ServerState::InUseElsewhere {
+            return;
+        }
+        let root = inner.layout.root.clone();
+        let _ = tokio::task::spawn_blocking(move || remove_other_versions(&root, &parent, keep, is_ours)).await;
     }
 
     /// Downloads both files of a catalogue model into its revision directory.
@@ -1498,19 +1537,12 @@ impl AssistantState {
                 file.sha256,
                 &dir.join(file.file),
                 &self.inner.cancel_download,
-                |downloaded| {
-                    on_progress(DownloadProgress {
-                        kind: DownloadKind::Model,
-                        id: model.id.to_string(),
-                        file: file.file.to_string(),
-                        downloaded: offset + downloaded,
-                        total,
-                    })
-                },
+                |stage| on_progress(DownloadProgress::at_stage(DownloadKind::Model, model.id, file, offset, total, stage)),
             )
             .await?;
             offset += file.size;
         }
+        self.remove_superseded(self.inner.layout.root.join("models").join(model.id), model.revision, is_model_revision).await;
         Ok(())
     }
 
@@ -1783,6 +1815,33 @@ fn extract_and_install(archive: &Path, staging: &Path, final_dir: &Path) -> Resu
     Ok(())
 }
 
+/// A folder name this app gives a llama.cpp build: `b` and digits.
+fn is_backend_build(name: &str) -> bool {
+    name.strip_prefix('b').is_some_and(|digits| !digits.is_empty() && digits.bytes().all(|b| b.is_ascii_digit()))
+}
+
+/// A folder name this app gives a model revision: a full Hugging Face commit id.
+fn is_model_revision(name: &str) -> bool {
+    name.len() == 40 && name.bytes().all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
+}
+
+/// Deletes the folders in `parent` that `is_ours` recognises, except `keep`. Anything else there,
+/// and any symbolic link, is left alone. A folder that cannot be deleted is left for next time.
+fn remove_other_versions(root: &Path, parent: &Path, keep: &str, is_ours: fn(&str) -> bool) {
+    if !parent.join(keep).is_dir() || ensure_no_symlinks(&[root, &root.join("models"), parent]).is_err() {
+        return;
+    }
+    let Ok(entries) = std::fs::read_dir(parent) else { return };
+    for entry in entries.flatten() {
+        let name = entry.file_name();
+        let Some(name) = name.to_str() else { continue };
+        let real_dir = entry.file_type().is_ok_and(|kind| kind.is_dir() && !kind.is_symlink());
+        if real_dir && name != keep && is_ours(name) {
+            let _ = std::fs::remove_dir_all(entry.path());
+        }
+    }
+}
+
 /// Refuses to continue if any of `paths` is a symbolic link (or, on Windows, a junction), so
 /// removing or renaming inside it cannot reach files outside the Assistant root.
 fn ensure_no_symlinks(paths: &[&Path]) -> Result<()> {
@@ -2012,8 +2071,8 @@ pub(crate) async fn assistant_hardware(
     let devices = listing.as_deref().map(parse_list_devices).unwrap_or_default();
     let unified_memory = cfg!(target_os = "macos");
     let total_ram_mib = system_ram_mib();
-    let (recommended_tier, reason) = recommend_tier(total_ram_mib, unified_memory, &devices, devices_known);
-    let hardware = AssistantHardware { total_ram_mib, unified_memory, devices, devices_known, recommended_tier, reason };
+    let (recommended_model, reason) = recommend_model(total_ram_mib, unified_memory, &devices, devices_known);
+    let hardware = AssistantHardware { total_ram_mib, unified_memory, devices, devices_known, recommended_model: recommended_model.to_string(), reason };
     if devices_known {
         *state.inner.hardware.lock().unwrap_or_else(|p| p.into_inner()) = Some(hardware.clone());
     }
@@ -2052,15 +2111,15 @@ fn is_integrated_gpu(name: &str) -> bool {
     intel_integrated || amd_integrated
 }
 
-/// The largest tier whose 32K estimate passes the memory rule (plan §5.3): on unified memory,
+/// The largest model whose 32K estimate passes the memory rule (plan §5.3): on unified memory,
 /// CPU-only or integrated graphics, everything within 50% of RAM; on a discrete GPU, the GPU
 /// part within its memory minus 1 GB and the host part within 50% of RAM. Only measured
 /// estimates count: a calculated one may be off by more than the margin it is judged on.
-fn recommend_tier(total_ram_mib: u64, unified: bool, devices: &[HardwareDevice], devices_known: bool) -> (ModelTier, String) {
+fn recommend_model(total_ram_mib: u64, unified: bool, devices: &[HardwareDevice], devices_known: bool) -> (&'static str, String) {
     let ram_budget = total_ram_mib / 2;
     let discrete = if unified { None } else { devices.iter().filter(|d| !d.integrated).max_by_key(|d| d.total_mib) };
     let ram_gb = total_ram_mib as f64 / 1024.0;
-    for model in models().iter().rev().filter(|model| model.memory.measured) {
+    for model in models().iter().rev().filter(|model| model.memory.measured && model.recommendable) {
         let (gpu, host) = model.memory.at(ESTIMATE_CTX_SIZE);
         let (gpu, host) = (u64::from(gpu), u64::from(host));
         let total_gb = (gpu + host) as f64 / 1024.0;
@@ -2087,11 +2146,11 @@ fn recommend_tier(total_ram_mib: u64, unified: bool, devices: &[HardwareDevice],
                     if devices_known { "" } else { " (GPU memory is unknown until the backend is installed)" }
                 ),
             };
-            return (model.tier, reason);
+            return (model.id, reason);
         }
     }
     let smallest = &models()[0];
-    (smallest.tier, format!("{} is the smallest model; this computer is below the recommended memory for any tier, so expect it to be slow.", smallest.label))
+    (smallest.id, format!("{} is the smallest model; this computer is below the recommended memory for any model, so expect it to be slow.", smallest.label))
 }
 
 /// Physical memory in MiB, or 0 when it cannot be read.
@@ -2266,7 +2325,7 @@ mod tests {
         let mut slot = state.inner.slot();
         slot.process = Some(process);
         slot.state = ServerState::Ready;
-        slot.model_id = Some("minicpm-v-4.7-1b".to_string());
+        slot.model_id = Some("gemma-4-e2b".to_string());
         slot.ctx_size = Some(4096);
     }
 
@@ -2373,38 +2432,73 @@ mod tests {
     async fn assistant_delete_removes_only_that_model() {
         let directory = tempfile::tempdir().unwrap();
         let state = AssistantState::new(directory.path().to_path_buf());
-        fake_install(&state, "minicpm-v-4.7-1b");
+        fake_install(&state, "gemma-4-e2b");
         fake_install(&state, "gemma-4-e4b");
-        state.delete_model("minicpm-v-4.7-1b").await.unwrap();
-        assert!(!installed(&state, "minicpm-v-4.7-1b"));
-        assert!(!directory.path().join("models").join("minicpm-v-4.7-1b").exists());
+        state.delete_model("gemma-4-e2b").await.unwrap();
+        assert!(!installed(&state, "gemma-4-e2b"));
+        assert!(!directory.path().join("models").join("gemma-4-e2b").exists());
         assert!(installed(&state, "gemma-4-e4b"));
         // Deleting a model that is not there is fine; an unknown id is not.
-        state.delete_model("minicpm-v-4.7-1b").await.unwrap();
+        state.delete_model("gemma-4-e2b").await.unwrap();
         assert!(state.delete_model("no-such-model").await.is_err());
+    }
+
+    #[tokio::test]
+    async fn assistant_update_removes_only_superseded_versions() {
+        let directory = tempfile::tempdir().unwrap();
+        let state = AssistantState::new(directory.path().to_path_buf());
+        fake_install(&state, "gemma-4-e4b");
+        let model = directory.path().join("models").join("gemma-4-e4b");
+        let old = model.join("bfc15c382204943c3a8fff0c750b94ae2364d7a3");
+        std::fs::create_dir_all(&old).unwrap();
+        std::fs::create_dir_all(model.join("my notes")).unwrap();
+        let backend = directory.path().join("backend");
+        for name in ["b11718", BACKEND_VERSION, "backup", ".staging-b11718"] {
+            std::fs::create_dir_all(backend.join(name)).unwrap();
+        }
+        let revision = model_by_id("gemma-4-e4b").unwrap().revision;
+
+        // A server is running, perhaps from the old build: nothing is touched.
+        install_server(&state, long_running_server());
+        state.remove_superseded(backend.clone(), BACKEND_VERSION, is_backend_build).await;
+        assert!(backend.join("b11718").exists());
+        state.inner.unload_blocking();
+
+        state.remove_superseded(backend.clone(), BACKEND_VERSION, is_backend_build).await;
+        state.remove_superseded(model.clone(), revision, is_model_revision).await;
+        assert!(!backend.join("b11718").exists());
+        assert!(!old.exists());
+        assert!(backend.join(BACKEND_VERSION).exists() && installed(&state, "gemma-4-e4b"));
+        assert!(backend.join("backup").exists() && model.join("my notes").exists());
+
+        // Without the replacement in place, the old version stays.
+        let other = directory.path().join("models").join("gemma-4-12b");
+        std::fs::create_dir_all(other.join("fc034cfff751157913579611efad8462ac1be606")).unwrap();
+        state.remove_superseded(other.clone(), model_by_id("gemma-4-12b").unwrap().revision, is_model_revision).await;
+        assert!(other.join("fc034cfff751157913579611efad8462ac1be606").exists());
     }
 
     #[tokio::test]
     async fn assistant_delete_waits_for_downloads_and_answers() {
         let directory = tempfile::tempdir().unwrap();
         let state = AssistantState::new(directory.path().to_path_buf());
-        fake_install(&state, "minicpm-v-4.7-1b");
+        fake_install(&state, "gemma-4-e2b");
         {
             let _download = state.begin_download(DownloadKind::Model, "gemma-4-e4b").unwrap();
-            let err = state.delete_model("minicpm-v-4.7-1b").await.unwrap_err();
+            let err = state.delete_model("gemma-4-e2b").await.unwrap_err();
             assert!(format!("{err:#}").contains("download"), "{err:#}");
         }
         install_server(&state, long_running_server());
         {
             let _answering = state.begin_use();
-            let err = state.delete_model("minicpm-v-4.7-1b").await.unwrap_err();
+            let err = state.delete_model("gemma-4-e2b").await.unwrap_err();
             assert!(format!("{err:#}").contains("answering"), "{err:#}");
-            assert!(installed(&state, "minicpm-v-4.7-1b"));
+            assert!(installed(&state, "gemma-4-e2b"));
         }
         // Idle and loaded: it is unloaded, then deleted.
-        state.delete_model("minicpm-v-4.7-1b").await.unwrap();
+        state.delete_model("gemma-4-e2b").await.unwrap();
         assert_eq!(state.status().server.state, ServerState::Stopped);
-        assert!(!installed(&state, "minicpm-v-4.7-1b"));
+        assert!(!installed(&state, "gemma-4-e2b"));
     }
 
     #[test]
@@ -2434,16 +2528,20 @@ mod tests {
     #[test]
     fn assistant_recommends_by_the_memory_rule() {
         let gpu = |name: &str, gib: u64| HardwareDevice { name: name.into(), total_mib: gib * 1024, free_mib: gib * 1024, integrated: is_integrated_gpu(name) };
-        // Macs: 50% of unified memory. 12B needs about 9.1 GB, E4B about 7.2 GB at 32K.
-        assert_eq!(recommend_tier(96 * 1024, true, &[gpu("Apple M2 Max", 78)], true).0, ModelTier::Large);
-        assert_eq!(recommend_tier(16 * 1024, true, &[], true).0, ModelTier::Mid);
-        assert_eq!(recommend_tier(8 * 1024, true, &[], true).0, ModelTier::Small);
-        // A discrete 24 GB GPU with 64 GB RAM takes the large model; an 8 GB GPU does not.
-        assert_eq!(recommend_tier(64 * 1024, false, &[gpu("NVIDIA GeForce RTX 4090", 24)], true).0, ModelTier::Large);
-        assert_eq!(recommend_tier(16 * 1024, false, &[gpu("NVIDIA GeForce RTX 4060", 8)], true).0, ModelTier::Mid);
-        assert_eq!(recommend_tier(16 * 1024, false, &[gpu("NVIDIA GeForce GTX 1650", 4)], true).0, ModelTier::Small);
+        // Macs: 50% of unified memory. 26B needs about 16 GB, 12B 8.3 GB, E4B 6.1 GB at 32K.
+        assert_eq!(recommend_model(96 * 1024, true, &[gpu("Apple M2 Max", 78)], true).0, "gemma-4-26b-a4b");
+        assert_eq!(recommend_model(24 * 1024, true, &[], true).0, "gemma-4-12b");
+        assert_eq!(recommend_model(16 * 1024, true, &[], true).0, "gemma-4-e4b");
+        assert_eq!(recommend_model(8 * 1024, true, &[], true).0, "gemma-4-e2b");
+        // A discrete 24 GB GPU takes the 26B, 16 GB the 12B and 8 GB the E4B. Inkling would fit
+        // on 24 and 32 GB but is never the recommendation.
+        assert_eq!(recommend_model(64 * 1024, false, &[gpu("NVIDIA GeForce RTX 4090", 24)], true).0, "gemma-4-26b-a4b");
+        assert_eq!(recommend_model(64 * 1024, false, &[gpu("NVIDIA GeForce RTX 5090", 32)], true).0, "gemma-4-26b-a4b");
+        assert_eq!(recommend_model(32 * 1024, false, &[gpu("NVIDIA GeForce RTX 5060 Ti", 16)], true).0, "gemma-4-12b");
+        assert_eq!(recommend_model(16 * 1024, false, &[gpu("NVIDIA GeForce RTX 4060", 8)], true).0, "gemma-4-e4b");
+        assert_eq!(recommend_model(16 * 1024, false, &[gpu("NVIDIA GeForce GTX 1650", 4)], true).0, "gemma-4-e2b");
         // Integrated graphics are judged by RAM.
-        assert_eq!(recommend_tier(16 * 1024, false, &[gpu("Intel(R) Iris(R) Xe Graphics", 8)], true).0, ModelTier::Mid);
+        assert_eq!(recommend_model(16 * 1024, false, &[gpu("Intel(R) Iris(R) Xe Graphics", 8)], true).0, "gemma-4-e4b");
     }
 
     #[test]
@@ -2563,14 +2661,14 @@ mod tests {
     fn assistant_refuses_a_symlinked_root_or_backend_dir() {
         let directory = tempfile::tempdir().unwrap();
         let external = directory.path().join("external");
-        std::fs::create_dir_all(external.join("backend").join(".staging-b11718").join("extract")).unwrap();
-        std::fs::write(external.join("backend").join(".staging-b11718").join("extract").join("sentinel"), b"keep").unwrap();
+        std::fs::create_dir_all(external.join("backend").join(format!(".staging-{BACKEND_VERSION}")).join("extract")).unwrap();
+        std::fs::write(external.join("backend").join(format!(".staging-{BACKEND_VERSION}")).join("extract").join("sentinel"), b"keep").unwrap();
         let root = directory.path().join("assistant");
         std::os::unix::fs::symlink(&external, &root).unwrap();
         let layout = Layout { root };
         let staging = layout.staging_dir();
         assert!(extract_and_install(&staging.join("a.tar.gz"), &staging, &layout.backend_dir()).is_err());
-        assert!(external.join("backend").join(".staging-b11718").join("extract").join("sentinel").exists());
+        assert!(external.join("backend").join(format!(".staging-{BACKEND_VERSION}")).join("extract").join("sentinel").exists());
 
         let root = directory.path().join("assistant2");
         std::fs::create_dir_all(&root).unwrap();
@@ -2578,7 +2676,7 @@ mod tests {
         let layout = Layout { root };
         let staging = layout.staging_dir();
         assert!(extract_and_install(&staging.join("a.tar.gz"), &staging, &layout.backend_dir()).is_err());
-        assert!(external.join("backend").join(".staging-b11718").join("extract").join("sentinel").exists());
+        assert!(external.join("backend").join(format!(".staging-{BACKEND_VERSION}")).join("extract").join("sentinel").exists());
     }
 
     #[test]
@@ -2677,11 +2775,11 @@ mod tests {
     fn assistant_layout_paths() {
         let layout = Layout { root: PathBuf::from("root") };
         let model = model_by_id("gemma-4-e4b").unwrap();
-        assert_eq!(layout.backend_dir(), Path::new("root").join("backend").join("b11718"));
-        assert_eq!(layout.staging_dir(), Path::new("root").join("backend").join(".staging-b11718"));
+        assert_eq!(layout.backend_dir(), Path::new("root").join("backend").join(BACKEND_VERSION));
+        assert_eq!(layout.staging_dir(), Path::new("root").join("backend").join(format!(".staging-{BACKEND_VERSION}")));
         assert_eq!(
             layout.model_dir(model),
-            Path::new("root").join("models").join("gemma-4-e4b").join("bfc15c382204943c3a8fff0c750b94ae2364d7a3")
+            Path::new("root").join("models").join("gemma-4-e4b").join(model.revision)
         );
         assert_eq!(layout.run_record_path(), Path::new("root").join("run").join("server.json"));
     }
@@ -2837,13 +2935,13 @@ mod tests {
         let directory = tempfile::tempdir().unwrap();
         let state = AssistantState::new(directory.path().to_path_buf());
         let value = serde_json::to_value(state.status()).unwrap();
-        assert_eq!(value["backend_version"], "b11718");
+        assert_eq!(value["backend_version"], "v1.2.0");
         assert_eq!(value["backend_installed"], false);
         assert_eq!(value["download"], serde_json::Value::Null);
         assert_eq!(value["server"]["state"], "stopped");
-        assert_eq!(value["models"][0]["id"], "minicpm-v-4.7-1b");
+        assert_eq!(value["models"][0]["id"], "gemma-4-e2b");
         assert_eq!(value["models"][0]["tier"], "small");
-        assert_eq!(value["models"][0]["download_bytes"], 1_782_121_664u64);
+        assert_eq!(value["models"][0]["download_bytes"], 4_170_150_816u64);
         assert_eq!(value["models"][0]["installed"], false);
         let progress = serde_json::to_value(DownloadProgress {
             kind: DownloadKind::Backend,
@@ -2851,9 +2949,11 @@ mod tests {
             file: "a.zip".into(),
             downloaded: 1,
             total: 2,
+            verifying: Some(VerifyProgress { done: 3, total: 4 }),
         })
         .unwrap();
         assert_eq!(progress["kind"], "backend");
+        assert_eq!(progress["verifying"]["done"], 3);
         assert_eq!(
             serde_json::to_value(ServerState::InUseElsewhere).unwrap(),
             serde_json::Value::String("in_use_elsewhere".into())
@@ -2909,7 +3009,7 @@ mod tests {
     #[ignore = "needs network access; downloads the backend and a model (1.8 GB by default)"]
     async fn assistant_install_into_test_root() {
         let root = PathBuf::from(std::env::var("VOICEREADER_ASSISTANT_TEST_ROOT").expect("set VOICEREADER_ASSISTANT_TEST_ROOT"));
-        let model_id = std::env::var("VOICEREADER_ASSISTANT_TEST_MODEL").unwrap_or_else(|_| "minicpm-v-4.7-1b".to_string());
+        let model_id = std::env::var("VOICEREADER_ASSISTANT_TEST_MODEL").unwrap_or_else(|_| "gemma-4-e2b".to_string());
         let state = AssistantState::new(root.clone());
         let last = Mutex::new(0u64);
         let on_progress = |progress: DownloadProgress| {
@@ -2942,13 +3042,13 @@ mod tests {
     /// Loads a real model and unloads it. Needs an installed backend and the model under
     /// `VOICEREADER_ASSISTANT_TEST_ROOT` (the app's `<app data dir>/assistant`). Run with:
     /// `VOICEREADER_ASSISTANT_TEST_ROOT=<root> cargo test --features build-base assistant_backend::tests::assistant_end_to_end -- --ignored --nocapture`
-    /// `VOICEREADER_ASSISTANT_TEST_MODEL` picks the model (default `minicpm-v-4.7-1b`) and
+    /// `VOICEREADER_ASSISTANT_TEST_MODEL` picks the model (default `gemma-4-e2b`) and
     /// `VOICEREADER_ASSISTANT_TEST_CTX` the context size (default 4096).
     #[tokio::test]
     #[ignore = "needs an installed llama.cpp backend and a downloaded model"]
     async fn assistant_end_to_end_load_health_unload() {
         let root = PathBuf::from(std::env::var("VOICEREADER_ASSISTANT_TEST_ROOT").expect("set VOICEREADER_ASSISTANT_TEST_ROOT"));
-        let model_id = std::env::var("VOICEREADER_ASSISTANT_TEST_MODEL").unwrap_or_else(|_| "minicpm-v-4.7-1b".to_string());
+        let model_id = std::env::var("VOICEREADER_ASSISTANT_TEST_MODEL").unwrap_or_else(|_| "gemma-4-e2b".to_string());
         let ctx_size = std::env::var("VOICEREADER_ASSISTANT_TEST_CTX")
             .ok()
             .and_then(|value| value.parse().ok())

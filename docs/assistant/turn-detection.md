@@ -23,7 +23,7 @@ enum TurnEvent {
 struct TurnDetectorConfig {
     vad_threshold: f32,      // 0.5
     min_speech_ms: u32,      // 250
-    pause_ms: u32,           // 300
+    pause_ms: u32,           // 500
     complete_threshold: f32, // 0.5
     max_pause_ms: u32,       // 2000
 }  // impl Default with the values above
@@ -60,7 +60,7 @@ Audio is cut into 512-sample frames (32 ms); samples left over stay buffered unt
 
 In Pause, Smart Turn is asked when the pause first reaches `pause_ms`, then every further 300 ms (`REASK_MS`). An answer ≥ `complete_threshold` emits `EndOfTurn`. When the pause reaches `max_pause_ms`, `EndOfTurn` is emitted anyway. After `EndOfTurn` the detector is Idle again with an empty turn buffer; the VAD keeps its recurrent state, because the audio stream continues.
 
-Times are counted in whole frames, so they round up to a multiple of 32 ms: 250 ms is 8 frames (256 ms), 300 ms is 10 frames (320 ms), 2000 ms is 63 frames.
+Times are counted in whole frames, so they round up to a multiple of 32 ms: 250 ms is 8 frames (256 ms), 300 ms is 10 frames (320 ms), 500 ms is 16 frames (512 ms), 2000 ms is 63 frames.
 
 **Turn audio given to Smart Turn.** While Idle, only the last 500 ms (`PRE_SPEECH_MS`) plus the current speech run are kept, so the first syllable is included. From `SpeechStarted` on, everything is kept, capped at the last 8 s. This follows the upstream model card: give the model the user's current turn, not earlier turns, and re-run it on the whole turn when speech resumes.
 
@@ -113,23 +113,24 @@ Smart Turn runs at most once every 300 ms and only during pauses; the VAD costs 
 
 ## Behaviour on the fixtures (false cut-offs)
 
-Each fixture was played through the full detector with default settings: 0.5 s of silence, the clip, then 2.5 s of silence, in 100 ms pushes (times from the start of the audio):
+Each fixture was played through the full detector with default settings: 0.5 s of silence, the clip, then 2.5 s of silence, in 100 ms pushes (times from the start of the audio). Re-measured on 2026-10-22 on Windows with the 500 ms `pause_ms` default (the first measurement, on macOS at the old 300 ms default, is in the last column):
 
-| Fixture | Events | Verdict |
-|---|---|---|
-| `question` | SpeechStarted 0.8 s, EndOfTurn 3.2 s (p 0.976) | correct, about 0.3 s after the speech ends |
-| `cut_off` | SpeechStarted 0.8 s, EndOfTurn 2.6 s (p 0.817) | **false cut-off** |
-| `trailing_um` | SpeechStarted 0.8 s, EndOfTurn 4.8 s (p 0.006) | correct: kept listening, ended by `max_pause_ms` |
-| `long` | SpeechStarted 0.8 s, EndOfTurn 10.1 s (p 0.890) | correct |
-| `silence`, `low_noise` | none | correct: the VAD never triggers |
+| Fixture | Events now | Verdict | At 300 ms |
+|---|---|---|---|
+| `question` | SpeechStarted 0.8 s, EndOfTurn 3.3 s (p 0.983) | correct, about 0.5 s after the speech ends | 3.2 s (p 0.976) |
+| `cut_off` | SpeechStarted 0.8 s, EndOfTurn 2.8 s (p 0.855) | **still a false cut-off**: the model judges the fragment complete after 0.5 s of silence | 2.6 s (p 0.817) |
+| `trailing_um` | SpeechStarted 0.8 s, EndOfTurn 4.8 s (p 0.006) | correct: kept listening, ended by `max_pause_ms` | 4.8 s (p 0.006) |
+| `long` | SpeechStarted 0.8 s, EndOfTurn 10.3 s (p 0.911) | correct | 10.1 s (p 0.890) |
+| `silence`, `low_noise` | none | correct: the VAD never triggers | none |
 
+The longer `pause_ms` adds about 0.2 s to every turn and keeps a pause shorter than 0.5 s (a quick breath) away from the classifier altogether. It does not make Smart Turn better at judging a pause: the synthetic `cut_off` clip still ends the turn. I first tried 1000 ms (question 3.9 s, `cut_off` 3.3 s at p 0.779, `long` 10.8 s) and found it unresponsive, so I settled on 500 ms.
 The `cut_off` result is the model's, not the port's: Rust and Python agree exactly. The clip is macOS text-to-speech, which reads the fragment with sentence-final intonation, and the model's answer depends strongly on how much pause follows it. Python reference on `cut_off.wav` plus trailing zeros: 0 ms 0.296, 100 ms 0.644, 200 ms 0.539, 300 ms 0.914, 500 ms 0.687, 1000 ms 0.280. On `trailing_um` the answer stays at 0.006 and on `question` at about 0.97 for every pause length. Synthetic voices are a weak test of a prosody model; judge it with real speech (manual checks below).
 
 ## Defaults and tuning
 
 - `vad_threshold` 0.5: Silero's usual value. Raise it (0.6–0.7) if background noise or the assistant's own voice starts turns; lower it for quiet microphones.
 - `min_speech_ms` 250: coughs, clicks and short noises are ignored. Higher values delay `SpeechStarted`, not the end of a turn.
-- `pause_ms` 300: the first Smart Turn question. Shorter answers sooner but sees less pause, and the `cut_off` measurement shows the model's answer is unstable over the first 500 ms of pause.
+- `pause_ms` 500: the first Smart Turn question, and the minimum wait after any turn. It was 300 ms until a real breath ended a turn; 1000 ms was tried and felt unresponsive (2026-10-22). A shorter value answers sooner but treats short pauses as possible ends, and the `cut_off` measurement shows the model's answer is unstable over the first 500 ms of pause. Only 300, 500 and 1000 ms have been tried.
 - `complete_threshold` 0.5: upstream's decision point. Raise it (0.7–0.8) to reduce false cut-offs at the cost of more turns ending through `max_pause_ms`.
 - `max_pause_ms` 2000: the longest wait after an unfinished-sounding pause. Lower makes hesitant speech end sooner.
 - Not configurable: the 300 ms re-ask interval, the 500 ms pre-roll and the 8 s window (the model's input size).
@@ -204,8 +205,8 @@ WAV samples are converted as `int16 / 32768` on both sides.
 These are manual microphone checks through the wired automatic-send path, or a small harness that feeds microphone audio to `push` and prints the events.
 
 1. **Windows build and parity.** Build with `--features build-base` and run the ignored tests above. Expected: all pass, with probability differences within the 0.02 tolerance (the macOS result was 6e-8), and timings printed.
-2. **Real speech, complete question.** Ask a short question and stop. Expected: `EndOfTurn` about 0.3–0.6 s after you stop.
-3. **Mid-sentence pause.** Say "I was thinking that maybe we could", pause 1 s, then finish the sentence. Expected: no `EndOfTurn` during the pause (the `cut_off` fixture failed this with a synthetic voice; record the probability printed for a real voice). If it cuts off often, try `complete_threshold` 0.7.
+2. **Real speech, complete question.** Ask a short question and stop. Expected: `EndOfTurn` about 0.5–0.8 s after you stop (`pause_ms` 500).
+3. **Mid-sentence pause.** Say "I was thinking that maybe we could", pause 0.4 s (or take a breath), then finish the sentence. Expected: no `EndOfTurn`, because the pause is shorter than `pause_ms`. Repeat with a pause of 1 s: Smart Turn is asked then, and the `cut_off` fixture failed this with a synthetic voice, so record the probability for a real voice. If it cuts off often, try `complete_threshold` 0.8.
 4. **Hesitation.** "So I wanted to ask about, um" and stop. Expected: no early end; `EndOfTurn` after about 2 s (`max_pause_ms`).
 5. **Silence and background noise.** Leave the microphone open for 30 s in a quiet room, then with a fan or music. Expected: no `SpeechStarted` in the quiet room; with noise, note whether it triggers and at which `vad_threshold` it stops.
 6. **Speech resuming.** Pause about 0.4 s and continue several times within a sentence. Expected: one turn, ended only after the final pause.
@@ -218,5 +219,6 @@ These are manual microphone checks through the wired automatic-send path, or a s
 - The Silero 64-sample context follows the silero-vad Python wrapper as remembered, not re-read offline. Without it the model also runs (on 512 samples) but gives different probabilities.
 - No echo handling: the detector must be reset or paused while the assistant speaks.
 - Silence and noise score as complete; the design relies on the VAD gate. Smart Turn is only trained on 16 kHz input; other rates must be resampled first (the capture path already delivers 16 kHz).
+- Every turn now waits at least `pause_ms` (0.5 s). 500 ms is my judgement after 300 ms cut off a real breath and 1000 ms felt unresponsive. The breath that was cut off was not recorded, so I have not checked that 500 ms is enough for it.
 - Only synthetic English speech was tested. The model supports 23 languages; the ASR is English-only.
 - Extra memory and the latency from end of speech to final transcript are not measured.

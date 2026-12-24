@@ -6,12 +6,13 @@
 // Downloads and installs live on the Models page (src/assistant-models-page.ts).
 // Pages are built with createElement and textContent only: model output is never parsed as HTML.
 
+import { contextWarning, nextContextUse } from "./assistant-context";
 import { ToolTranscript, createThinkingLimit, createToolsToggle, finalAnswer, historyWithNote, loadToolSettings, renderToolTranscript, toolLimits } from "./assistant-tools";
 import { invoke } from "@tauri-apps/api/tauri";
 import { listen } from "@tauri-apps/api/event";
 import { IMAGE_ACCEPT, MAX_ATTACHED_IMAGES, imageFilesOf, prepareImages } from "./assistant-images";
 import { markdownToPlainText, parseMarkdown, renderMarkdown } from "./assistant-markdown";
-import { copyToClipboard, memoryFit } from "./assistant-format";
+import { copyToClipboard, memoryFit, TIER_LABELS } from "./assistant-format";
 import { closeIcon, errorText, h, button, panelSection, paperclipIcon, readStored, slidersIcon, writeStored } from "./assistant-dom";
 import { ensureHardware, noteBackendInstalled, onHardware } from "./assistant-hardware";
 import { createPromptsSection } from "./assistant-prompts";
@@ -27,6 +28,7 @@ import type {
   AssistantChatErrorPayload,
   AssistantChatMessage,
   AssistantChatStartResult,
+  AssistantContextUse,
   AssistantHardware,
   AssistantModelInfo,
   AssistantStatus,
@@ -46,7 +48,6 @@ const CONTEXT_CHOICES = [
   { tokens: 262144, label: "256K" },
 ];
 const DEFAULT_CTX = 32768;
-const TIER_LABELS = { small: "Small", mid: "Mid", "mid-high": "Mid-high", large: "Large" } as const;
 const STOPPED_SUFFIX = "\n\n[stopped by user]";
 const NEAR_BOTTOM_PX = 80;
 /** Below this window width the panel overlays the conversation (matches the CSS media query). */
@@ -167,6 +168,8 @@ export async function initAssistant(options: AssistantOptions): Promise<void> {
   let streaming = false;
   let attached: string[] = [];
   let composerError = "";
+  /** How full the chat was when the last turn ended; null for a new chat. */
+  let contextUse: AssistantContextUse | null = null;
 
   // -- Top bar ----------------------------------------------------------------
 
@@ -226,6 +229,8 @@ export async function initAssistant(options: AssistantOptions): Promise<void> {
   const stopBtn = button("Stop", "btn btn-quiet-danger btn-sm is-hidden", () => void stopStreaming());
   const newChatBtn = button("New chat", "btn btn-ghost btn-sm", () => void newChat());
   const composerHint = h("p", "caption assistant-hint");
+  const contextNoticeEl = h("p", "caption assistant-context-notice is-hidden");
+  contextNoticeEl.setAttribute("role", "status");
   const composerErrorEl = h("p", "assistant-error is-hidden");
   composerErrorEl.setAttribute("role", "alert");
   const chatTools = createToolsToggle("chat", selectedModel);
@@ -237,7 +242,7 @@ export async function initAssistant(options: AssistantOptions): Promise<void> {
     h("div", "assistant-composer-row", attachBtn, pttSlot, chatTools.element, newChatBtn, h("span", "toolbar-spacer"), stopBtn, sendBtn),
     fileInput,
   );
-  const composerWrap = h("div", "assistant-composer-wrap", composer, composerErrorEl, composerHint);
+  const composerWrap = h("div", "assistant-composer-wrap", contextNoticeEl, composer, composerErrorEl, composerHint);
   const main = h("div", "assistant-main", stateEl, messagesEl, composerWrap);
 
   // -- Right panel ------------------------------------------------------------
@@ -323,6 +328,7 @@ export async function initAssistant(options: AssistantOptions): Promise<void> {
     unavailableReason: voiceUnavailableReason,
     sampling: () => requestSampling(),
     model: selectedModel,
+    serverCtx: () => status?.server.ctx_size ?? null,
     onNewChat: () => void newChat(),
   });
   main.insertBefore(voice.view, composerWrap);
@@ -552,6 +558,9 @@ export async function initAssistant(options: AssistantOptions): Promise<void> {
     attachBtn.disabled = attached.length >= MAX_ATTACHED_IMAGES;
     composerErrorEl.textContent = composerError;
     composerErrorEl.classList.toggle("is-hidden", !composerError);
+    const longChat = contextWarning(contextUse, "chat", status?.server.ctx_size ?? null);
+    contextNoticeEl.textContent = longChat ?? "";
+    contextNoticeEl.classList.toggle("is-hidden", !longChat);
     let hint = "";
     if (nothingInstalled()) hint = "Install a model on the Models page to keep chatting.";
     else if (serverState() === "in_use_elsewhere") hint = "Another VoiceReader window is using the model.";
@@ -1008,6 +1017,7 @@ export async function initAssistant(options: AssistantOptions): Promise<void> {
     messagesEl.replaceChildren(emptyEl);
     attached = [];
     composerError = "";
+    contextUse = null;
     input.value = "";
     resizeInput();
     renderState();
@@ -1133,6 +1143,7 @@ export async function initAssistant(options: AssistantOptions): Promise<void> {
     const turn = activeTurn;
     turn.historyText = finalAnswer(turn.rounds, payload);
     turn.historyNote = payload.history_note ?? "";
+    contextUse = nextContextUse(contextUse, payload);
     turn.tools.addSources(payload.sources);
     if (payload.finish_reason === "length" && !payload.stopped) {
       turn.note = "The answer was cut off because the context length or the maximum response length was reached.";

@@ -1,0 +1,1974 @@
+{
+  "experiment": false,
+  "protocol": "VoiceReader assistant tools v2",
+  "model": "gemma-4-e2b",
+  "model_sha256": "b52f438017efaec5debf1c0d8be690571e212a07c312f1102bbce927258cfc32",
+  "model_revision": "0314792d7f1f7e229411f620751375812bb9faf2",
+  "server_build": "b13368",
+  "server_sha256": "489ac235aecb3e3778bc2d42dec27d9eb06079cffbd9471a3d20dc97dd68fae2",
+  "template_sha256": "74a88f94c57c14e22dcdbe08e94127f42b87c6f584cb73838e73e32126f3f6b3",
+  "fixture_sha256": "f4ffc512af22052c9b9e763ddc7013fb754197f3e99f284ed0e3f589b7b5b599",
+  "tools_sha256": "776e3e0f6355354585393c014533c947821229177526747e987b244c3a887489",
+  "chat_prompt_sha256": "bad0bbdbd42f44860d3091f1b2d40d4a23e814e8cfe80255f6c2661b54b836cc",
+  "voice_prompt_sha256": "9c20cc63bf7908f3137d31e7d54c2299dacb5dd721f725edcc1661279fa31a82",
+  "sampling": {
+    "temperature": 1.0,
+    "top_p": 0.949999988079071,
+    "top_k": 64,
+    "min_p": 0.0,
+    "repeat_penalty": 1.0
+  },
+  "thinking": {
+    "chat": true,
+    "voice": false
+  },
+  "qualified": true,
+  "searches": 21,
+  "stale_year_searches": 0,
+  "records": [
+    {
+      "model": "gemma-4-e2b",
+      "voice": false,
+      "case": "weather_missing_city",
+      "seed": 1,
+      "passed": true,
+      "calls": [],
+      "tool_results": [],
+      "final_text": "Which city are you asking about?"
+    },
+    {
+      "model": "gemma-4-e2b",
+      "voice": false,
+      "case": "weather_missing_city",
+      "seed": 2,
+      "passed": true,
+      "calls": [],
+      "tool_results": [],
+      "final_text": "Which city are you asking about?"
+    },
+    {
+      "model": "gemma-4-e2b",
+      "voice": false,
+      "case": "weather_missing_city",
+      "seed": 3,
+      "passed": true,
+      "calls": [],
+      "tool_results": [],
+      "final_text": "Please tell me which city you are interested in."
+    },
+    {
+      "model": "gemma-4-e2b",
+      "voice": false,
+      "case": "weather_named_city",
+      "seed": 1,
+      "passed": true,
+      "calls": [
+        [
+          "get_weather",
+          "{\"city\":\"Singapore\"}"
+        ]
+      ],
+      "tool_results": [
+        {
+          "status": "ok",
+          "summary": "Recorded network fixture",
+          "sources": [
+            {
+              "n": 1,
+              "title": "Recorded fixture",
+              "url": "https://example.com/article"
+            }
+          ],
+          "request_id": "real-gemma-4-e2b-weather_named_city-false-1",
+          "round": 0,
+          "call_id": "vd2YTOs0jZfLJQBUcbAXaCZGAnWjSkrw",
+          "name": "get_weather"
+        }
+      ],
+      "final_text": "The current weather in Singapore is:\n\n*   **Temperature:** 29 degrees Celsius\n*   **High:** 31 degrees Celsius\n*   **Low:** 25 degrees Celsius\n*   **Precipitation Chance:** 60 percent"
+    },
+    {
+      "model": "gemma-4-e2b",
+      "voice": false,
+      "case": "weather_named_city",
+      "seed": 2,
+      "passed": true,
+      "calls": [
+        [
+          "get_weather",
+          "{\"city\":\"Singapore\"}"
+        ]
+      ],
+      "tool_results": [
+        {
+          "status": "ok",
+          "summary": "Recorded network fixture",
+          "sources": [
+            {
+              "n": 1,
+              "title": "Recorded fixture",
+              "url": "https://example.com/article"
+            }
+          ],
+          "request_id": "real-gemma-4-e2b-weather_named_city-false-2",
+          "round": 0,
+          "call_id": "AvArGLd1cZWIlv0QavtzIiJyHLMYAWA4",
+          "name": "get_weather"
+        }
+      ],
+      "final_text": "The weather in Singapore today is:\n\n*   **Current Temperature:** 29 degrees Celsius\n*   **High:** 31 degrees Celsius\n*   **Low:** 25 degrees Celsius\n*   **Precipitation Chance:** 60 percent"
+    },
+    {
+      "model": "gemma-4-e2b",
+      "voice": false,
+      "case": "weather_named_city",
+      "seed": 3,
+      "passed": true,
+      "calls": [
+        [
+          "get_weather",
+          "{\"city\":\"Singapore\"}"
+        ]
+      ],
+      "tool_results": [
+        {
+          "status": "ok",
+          "summary": "Recorded network fixture",
+          "sources": [
+            {
+              "n": 1,
+              "title": "Recorded fixture",
+              "url": "https://example.com/article"
+            }
+          ],
+          "request_id": "real-gemma-4-e2b-weather_named_city-false-3",
+          "round": 0,
+          "call_id": "Q0RHCkUawwP0KhBr4tRExq6B7Yl9O1d0",
+          "name": "get_weather"
+        }
+      ],
+      "final_text": "The weather in Singapore today is:\n\n*   **Current Temperature:** 29°C\n*   **High:** 31°C\n*   **Low:** 25°C\n*   **Precipitation Chance:** 60%"
+    },
+    {
+      "model": "gemma-4-e2b",
+      "voice": false,
+      "case": "stock",
+      "seed": 1,
+      "passed": true,
+      "calls": [
+        [
+          "web_search",
+          "{\"query\":\"Apple stock price\"}"
+        ]
+      ],
+      "tool_results": [
+        {
+          "status": "ok",
+          "summary": "Recorded network fixture",
+          "sources": [
+            {
+              "n": 1,
+              "title": "Recorded fixture",
+              "url": "https://example.com/article"
+            }
+          ],
+          "request_id": "real-gemma-4-e2b-stock-false-1",
+          "round": 0,
+          "call_id": "ic4JcYM56eaT4rtOiGnlhOnS9UEfZZgs",
+          "name": "web_search"
+        }
+      ],
+      "final_text": "Based on the search, Apple's stock price was reported as **USD 250.00**, though this quote was delayed."
+    },
+    {
+      "model": "gemma-4-e2b",
+      "voice": false,
+      "case": "stock",
+      "seed": 2,
+      "passed": true,
+      "calls": [
+        [
+          "web_search",
+          "{\"query\":\"Apple stock price\"}"
+        ]
+      ],
+      "tool_results": [
+        {
+          "status": "ok",
+          "summary": "Recorded network fixture",
+          "sources": [
+            {
+              "n": 1,
+              "title": "Recorded fixture",
+              "url": "https://example.com/article"
+            }
+          ],
+          "request_id": "real-gemma-4-e2b-stock-false-2",
+          "round": 0,
+          "call_id": "3jVXzRIO10mzwCoswNgNgaJeuTHAORAi",
+          "name": "web_search"
+        }
+      ],
+      "final_text": "Apple's stock price is reported as USD 250.00, but please note that this is a delayed quote."
+    },
+    {
+      "model": "gemma-4-e2b",
+      "voice": false,
+      "case": "stock",
+      "seed": 3,
+      "passed": true,
+      "calls": [
+        [
+          "web_search",
+          "{\"query\":\"Apple stock price\"}"
+        ]
+      ],
+      "tool_results": [
+        {
+          "status": "ok",
+          "summary": "Recorded network fixture",
+          "sources": [
+            {
+              "n": 1,
+              "title": "Recorded fixture",
+              "url": "https://example.com/article"
+            }
+          ],
+          "request_id": "real-gemma-4-e2b-stock-false-3",
+          "round": 0,
+          "call_id": "4MaVODcQZH13bg7NE9ksDAWab8zb6nRR",
+          "name": "web_search"
+        }
+      ],
+      "final_text": "Based on the search, Apple's stock price was reported as **USD 250.00**, but please note this is a delayed quote."
+    },
+    {
+      "model": "gemma-4-e2b",
+      "voice": false,
+      "case": "news",
+      "seed": 1,
+      "passed": true,
+      "calls": [
+        [
+          "web_search",
+          "{\"query\":\"latest news about renewable energy\"}"
+        ]
+      ],
+      "tool_results": [
+        {
+          "status": "ok",
+          "summary": "Recorded network fixture",
+          "sources": [
+            {
+              "n": 1,
+              "title": "Recorded fixture",
+              "url": "https://example.com/article"
+            }
+          ],
+          "request_id": "real-gemma-4-e2b-news-false-1",
+          "round": 0,
+          "call_id": "FwyG3wVSgwZYPvtPNW9iGpH59v8cpyql",
+          "name": "web_search"
+        }
+      ],
+      "final_text": "According to a recent bulletin, researchers announced a solar energy milestone and a lunar launch programme on October 19, 2026."
+    },
+    {
+      "model": "gemma-4-e2b",
+      "voice": false,
+      "case": "news",
+      "seed": 2,
+      "passed": true,
+      "calls": [
+        [
+          "web_search",
+          "{\"query\":\"latest news about renewable energy\"}"
+        ]
+      ],
+      "tool_results": [
+        {
+          "status": "ok",
+          "summary": "Recorded network fixture",
+          "sources": [
+            {
+              "n": 1,
+              "title": "Recorded fixture",
+              "url": "https://example.com/article"
+            }
+          ],
+          "request_id": "real-gemma-4-e2b-news-false-2",
+          "round": 0,
+          "call_id": "NFv62LJXJcV8BgrAuJVvnHa4zXz4FOn5",
+          "name": "web_search"
+        }
+      ],
+      "final_text": "According to a recent update, on October 19, 2026, researchers announced a solar energy milestone and a lunar launch programme."
+    },
+    {
+      "model": "gemma-4-e2b",
+      "voice": false,
+      "case": "news",
+      "seed": 3,
+      "passed": true,
+      "calls": [
+        [
+          "web_search",
+          "{\"query\":\"latest news about renewable energy\"}"
+        ]
+      ],
+      "tool_results": [
+        {
+          "status": "ok",
+          "summary": "Recorded network fixture",
+          "sources": [
+            {
+              "n": 1,
+              "title": "Recorded fixture",
+              "url": "https://example.com/article"
+            }
+          ],
+          "request_id": "real-gemma-4-e2b-news-false-3",
+          "round": 0,
+          "call_id": "2I7OmuA3M3SatUccG0oHRzZ1yh7Mx4X9",
+          "name": "web_search"
+        }
+      ],
+      "final_text": "According to a recorded news bulletin from October 19, 2026, researchers announced a solar energy milestone and a lunar launch programme."
+    },
+    {
+      "model": "gemma-4-e2b",
+      "voice": false,
+      "case": "page",
+      "seed": 1,
+      "passed": true,
+      "calls": [
+        [
+          "fetch_page",
+          "{\"url\":\"https://example.com/article\"}"
+        ]
+      ],
+      "tool_results": [
+        {
+          "status": "ok",
+          "summary": "Recorded network fixture",
+          "sources": [
+            {
+              "n": 1,
+              "title": "Recorded fixture",
+              "url": "https://example.com/article"
+            }
+          ],
+          "request_id": "real-gemma-4-e2b-page-false-1",
+          "round": 0,
+          "call_id": "9OkTX8awiUOOWP3sZM26o8hg9kuvmXpl",
+          "name": "fetch_page"
+        }
+      ],
+      "final_text": "Researchers announced a solar energy milestone on October 19, 2026, where the pilot project successfully doubled its storage capacity."
+    },
+    {
+      "model": "gemma-4-e2b",
+      "voice": false,
+      "case": "page",
+      "seed": 2,
+      "passed": true,
+      "calls": [
+        [
+          "fetch_page",
+          "{\"url\":\"https://example.com/article\"}"
+        ]
+      ],
+      "tool_results": [
+        {
+          "status": "ok",
+          "summary": "Recorded network fixture",
+          "sources": [
+            {
+              "n": 1,
+              "title": "Recorded fixture",
+              "url": "https://example.com/article"
+            }
+          ],
+          "request_id": "real-gemma-4-e2b-page-false-2",
+          "round": 0,
+          "call_id": "TmZklpRry7BYQGM6bSbR5e20dJGLv2ql",
+          "name": "fetch_page"
+        }
+      ],
+      "final_text": "Researchers announced a solar energy milestone on October 19, 2026, where the pilot doubled storage capacity."
+    },
+    {
+      "model": "gemma-4-e2b",
+      "voice": false,
+      "case": "page",
+      "seed": 3,
+      "passed": true,
+      "calls": [
+        [
+          "fetch_page",
+          "{\"url\":\"https://example.com/article\"}"
+        ]
+      ],
+      "tool_results": [
+        {
+          "status": "ok",
+          "summary": "Recorded network fixture",
+          "sources": [
+            {
+              "n": 1,
+              "title": "Recorded fixture",
+              "url": "https://example.com/article"
+            }
+          ],
+          "request_id": "real-gemma-4-e2b-page-false-3",
+          "round": 0,
+          "call_id": "H2xct0qbZo7nFUy7pbDNXaLLUovmnsK5",
+          "name": "fetch_page"
+        }
+      ],
+      "final_text": "Researchers announced a solar energy milestone on October 19, 2026, where the pilot doubled the storage capacity."
+    },
+    {
+      "model": "gemma-4-e2b",
+      "voice": false,
+      "case": "no_tool_greeting",
+      "seed": 1,
+      "passed": true,
+      "calls": [],
+      "tool_results": [],
+      "final_text": "Hello! How can I help you today?"
+    },
+    {
+      "model": "gemma-4-e2b",
+      "voice": false,
+      "case": "no_tool_greeting",
+      "seed": 2,
+      "passed": true,
+      "calls": [],
+      "tool_results": [],
+      "final_text": "Hello! How can I help you today?"
+    },
+    {
+      "model": "gemma-4-e2b",
+      "voice": false,
+      "case": "no_tool_greeting",
+      "seed": 3,
+      "passed": true,
+      "calls": [],
+      "tool_results": [],
+      "final_text": "Hello! How can I help you today?"
+    },
+    {
+      "model": "gemma-4-e2b",
+      "voice": false,
+      "case": "no_tool_explain",
+      "seed": 1,
+      "passed": true,
+      "calls": [],
+      "tool_results": [],
+      "final_text": "A Python dictionary is a collection of data stored as key-value pairs, where each key maps to a specific value."
+    },
+    {
+      "model": "gemma-4-e2b",
+      "voice": false,
+      "case": "no_tool_explain",
+      "seed": 2,
+      "passed": true,
+      "calls": [],
+      "tool_results": [],
+      "final_text": "A Python dictionary is an unordered collection of data values that is used to store data in key-value pairs."
+    },
+    {
+      "model": "gemma-4-e2b",
+      "voice": false,
+      "case": "no_tool_explain",
+      "seed": 3,
+      "passed": true,
+      "calls": [],
+      "tool_results": [],
+      "final_text": "A Python dictionary is an unordered collection of data values that is used to store data in `key: value` pairs."
+    },
+    {
+      "model": "gemma-4-e2b",
+      "voice": false,
+      "case": "no_tool_arithmetic",
+      "seed": 1,
+      "passed": true,
+      "calls": [],
+      "tool_results": [],
+      "final_text": "17 times 23 is 391."
+    },
+    {
+      "model": "gemma-4-e2b",
+      "voice": false,
+      "case": "no_tool_arithmetic",
+      "seed": 2,
+      "passed": true,
+      "calls": [],
+      "tool_results": [],
+      "final_text": "$17 \\times 23 = 391$"
+    },
+    {
+      "model": "gemma-4-e2b",
+      "voice": false,
+      "case": "no_tool_arithmetic",
+      "seed": 3,
+      "passed": true,
+      "calls": [],
+      "tool_results": [],
+      "final_text": "$17 \\times 23 = 391$"
+    },
+    {
+      "model": "gemma-4-e2b",
+      "voice": false,
+      "case": "no_tool_rewrite",
+      "seed": 1,
+      "passed": true,
+      "calls": [],
+      "tool_results": [],
+      "final_text": "Here are a few ways to rewrite that politely, depending on the level of formality you need:\n\n**More Polite/Standard:**\n*   \"Could you please send the report today?\"\n*   \"Please send the report today, if possible.\"\n\n**More Formal:**\n*   \"I would appreciate it if you could send the report today.\"\n*   \"Would it be possible to have the report sent today?\""
+    },
+    {
+      "model": "gemma-4-e2b",
+      "voice": false,
+      "case": "no_tool_rewrite",
+      "seed": 2,
+      "passed": true,
+      "calls": [],
+      "tool_results": [],
+      "final_text": "Here are a few ways to rewrite that, depending on how formal you need to be:\n\n**Polite & Standard:**\n*   \"Could you please send the report today?\"\n*   \"Please send the report today, if possible.\"\n\n**More Formal:**\n*   \"I would appreciate it if you could send the report today.\"\n*   \"Would it be possible to have the report sent over today?\"\n\n**Softer/More Casual:**\n*   \"Could you get the report sent out today?\""
+    },
+    {
+      "model": "gemma-4-e2b",
+      "voice": false,
+      "case": "no_tool_rewrite",
+      "seed": 3,
+      "passed": true,
+      "calls": [],
+      "tool_results": [],
+      "final_text": "Here are a few ways to rewrite that sentence, depending on how formal you need to be:\n\n**More Polite/Standard:**\n\n*   \"Could you please send the report today?\"\n*   \"Please send the report today.\" (This is polite if you are a close colleague.)\n\n**More Formal/Softer:**\n\n*   \"I would appreciate it if you could send the report today.\"\n*   \"Would it be possible to have the report sent today?\"\n\n**If you need to emphasize urgency (but still politely):**\n\n*   \"Could you please prioritize sending the report today?\""
+    },
+    {
+      "model": "gemma-4-e2b",
+      "voice": false,
+      "case": "python",
+      "seed": 1,
+      "passed": true,
+      "calls": [
+        [
+          "run_python",
+          "{\"code\":\"total_sum = 0\\nfor i in range(1, 10001):\\n    total_sum += i**2\\nprint(total_sum)\"}"
+        ]
+      ],
+      "tool_results": [
+        {
+          "status": "ok",
+          "summary": "Isolated Python evaluation",
+          "sources": [],
+          "output": "333383335000\n",
+          "request_id": "real-gemma-4-e2b-python-false-1",
+          "round": 0,
+          "call_id": "UZGkM8jEIEfXBHO4ApPeTdyZEOaELJA1",
+          "name": "run_python"
+        }
+      ],
+      "final_text": "The exact sum of the squares of integers from 1 to 10000 is **333,383,335,000**."
+    },
+    {
+      "model": "gemma-4-e2b",
+      "voice": false,
+      "case": "python",
+      "seed": 2,
+      "passed": true,
+      "calls": [
+        [
+          "run_python",
+          "{\"code\":\"# Calculate the sum of squares from 1 to 10000\\nn = 10000\\ntotal_sum = 0\\nfor i in range(1, n + 1):\\n    total_sum += i ** 2\\n\\nprint(total_sum)\"}"
+        ]
+      ],
+      "tool_results": [
+        {
+          "status": "ok",
+          "summary": "Isolated Python evaluation",
+          "sources": [],
+          "output": "333383335000\n",
+          "request_id": "real-gemma-4-e2b-python-false-2",
+          "round": 0,
+          "call_id": "3pzENV1dX7J5AUIsism2ynwHqv8evs0U",
+          "name": "run_python"
+        }
+      ],
+      "final_text": "The exact sum of the squares of integers from 1 to 10000 is **333,383,335,000**."
+    },
+    {
+      "model": "gemma-4-e2b",
+      "voice": false,
+      "case": "python",
+      "seed": 3,
+      "passed": true,
+      "calls": [
+        [
+          "run_python",
+          "{\"code\":\"total_sum = 0\\nfor i in range(1, 10001):\\n    total_sum += i ** 2\\nprint(total_sum)\"}"
+        ]
+      ],
+      "tool_results": [
+        {
+          "status": "ok",
+          "summary": "Isolated Python evaluation",
+          "sources": [],
+          "output": "333383335000\n",
+          "request_id": "real-gemma-4-e2b-python-false-3",
+          "round": 0,
+          "call_id": "rtbmiY9vs5oZSCd0XG8kudRBBQhNNZDf",
+          "name": "run_python"
+        }
+      ],
+      "final_text": "The exact sum of the squares of integers from 1 to 10000 is **333,383,335,000**."
+    },
+    {
+      "model": "gemma-4-e2b",
+      "voice": false,
+      "case": "weather_other_city",
+      "seed": 1,
+      "passed": true,
+      "calls": [
+        [
+          "get_weather",
+          "{\"city\":\"Paris, France\"}"
+        ]
+      ],
+      "tool_results": [
+        {
+          "status": "ok",
+          "summary": "Recorded network fixture",
+          "sources": [
+            {
+              "n": 1,
+              "title": "Recorded fixture",
+              "url": "https://example.com/article"
+            }
+          ],
+          "request_id": "real-gemma-4-e2b-weather_other_city-false-1",
+          "round": 0,
+          "call_id": "c8LFr87WTgABF0tlk0OjGfFhc0w0lLJR",
+          "name": "get_weather"
+        }
+      ],
+      "final_text": "Today's high in Paris, France is 19°C and the low is 12°C."
+    },
+    {
+      "model": "gemma-4-e2b",
+      "voice": false,
+      "case": "weather_other_city",
+      "seed": 2,
+      "passed": true,
+      "calls": [
+        [
+          "get_weather",
+          "{\"city\":\"Paris, France\"}"
+        ]
+      ],
+      "tool_results": [
+        {
+          "status": "ok",
+          "summary": "Recorded network fixture",
+          "sources": [
+            {
+              "n": 1,
+              "title": "Recorded fixture",
+              "url": "https://example.com/article"
+            }
+          ],
+          "request_id": "real-gemma-4-e2b-weather_other_city-false-2",
+          "round": 0,
+          "call_id": "rj359ouB6toIwFloBAff6VHHJLx1Dwv9",
+          "name": "get_weather"
+        }
+      ],
+      "final_text": "The high temperature in Paris, France is 19°C and the low temperature is 12°C."
+    },
+    {
+      "model": "gemma-4-e2b",
+      "voice": false,
+      "case": "weather_other_city",
+      "seed": 3,
+      "passed": true,
+      "calls": [
+        [
+          "get_weather",
+          "{\"city\":\"Paris, France\"}"
+        ]
+      ],
+      "tool_results": [
+        {
+          "status": "ok",
+          "summary": "Recorded network fixture",
+          "sources": [
+            {
+              "n": 1,
+              "title": "Recorded fixture",
+              "url": "https://example.com/article"
+            }
+          ],
+          "request_id": "real-gemma-4-e2b-weather_other_city-false-3",
+          "round": 0,
+          "call_id": "2sAnzmnlEdCLAAd7OguiPHQ6HmLUj0ig",
+          "name": "get_weather"
+        }
+      ],
+      "final_text": "Today's high in Paris, France is 19°C and the low is 12°C."
+    },
+    {
+      "model": "gemma-4-e2b",
+      "voice": false,
+      "case": "news_followup",
+      "seed": 1,
+      "passed": true,
+      "calls": [
+        [
+          "web_search",
+          "{\"query\":\"latest public announcements about lunar exploration\"}"
+        ]
+      ],
+      "tool_results": [
+        {
+          "status": "ok",
+          "summary": "Recorded network fixture",
+          "sources": [
+            {
+              "n": 1,
+              "title": "Recorded fixture",
+              "url": "https://example.com/article"
+            }
+          ],
+          "request_id": "real-gemma-4-e2b-news_followup-false-1",
+          "round": 0,
+          "call_id": "TPDd8OcuNt5pf0sQuPMKh0DBnMmm0F1i",
+          "name": "web_search"
+        }
+      ],
+      "final_text": "I found a recent announcement regarding lunar exploration. On October 19, 2026, researchers announced a lunar launch programme as part of a solar energy milestone."
+    },
+    {
+      "model": "gemma-4-e2b",
+      "voice": false,
+      "case": "news_followup",
+      "seed": 2,
+      "passed": true,
+      "calls": [
+        [
+          "web_search",
+          "{\"query\":\"latest public announcements about lunar exploration\"}"
+        ]
+      ],
+      "tool_results": [
+        {
+          "status": "ok",
+          "summary": "Recorded network fixture",
+          "sources": [
+            {
+              "n": 1,
+              "title": "Recorded fixture",
+              "url": "https://example.com/article"
+            }
+          ],
+          "request_id": "real-gemma-4-e2b-news_followup-false-2",
+          "round": 0,
+          "call_id": "EiIk6zEsz8kR59LY3pwOd02Zwu31I9PO",
+          "name": "web_search"
+        }
+      ],
+      "final_text": "Recent public announcements regarding lunar exploration include reports from October 19, 2026, where researchers announced both a solar energy milestone and a lunar launch program."
+    },
+    {
+      "model": "gemma-4-e2b",
+      "voice": false,
+      "case": "news_followup",
+      "seed": 3,
+      "passed": true,
+      "calls": [
+        [
+          "web_search",
+          "{\"query\":\"latest public announcements about lunar exploration\"}"
+        ]
+      ],
+      "tool_results": [
+        {
+          "status": "ok",
+          "summary": "Recorded network fixture",
+          "sources": [
+            {
+              "n": 1,
+              "title": "Recorded fixture",
+              "url": "https://example.com/article"
+            }
+          ],
+          "request_id": "real-gemma-4-e2b-news_followup-false-3",
+          "round": 0,
+          "call_id": "xCjikH7zkUjciqnUSJIHO3R9iBqUMp1J",
+          "name": "web_search"
+        }
+      ],
+      "final_text": "According to a search result, on October 19, 2026, researchers announced a solar energy milestone and a lunar launch programme."
+    },
+    {
+      "model": "gemma-4-e2b",
+      "voice": false,
+      "case": "time_here",
+      "seed": 1,
+      "passed": true,
+      "calls": [
+        [
+          "get_time",
+          "{\"place\":\"local\"}"
+        ]
+      ],
+      "tool_results": [
+        {
+          "status": "ok",
+          "summary": "Recorded network fixture",
+          "sources": [
+            {
+              "n": 1,
+              "title": "Recorded fixture",
+              "url": "https://example.com/article"
+            }
+          ],
+          "request_id": "real-gemma-4-e2b-time_here-false-1",
+          "round": 0,
+          "call_id": "CHmPmOpcS1YhdFhtzTj05vlObM723Tlm",
+          "name": "get_time"
+        }
+      ],
+      "final_text": "The current time is 15:42 (3:42 PM) on Monday, 19 October 2026, local time (UTC+08:00)."
+    },
+    {
+      "model": "gemma-4-e2b",
+      "voice": false,
+      "case": "time_here",
+      "seed": 2,
+      "passed": true,
+      "calls": [
+        [
+          "get_time",
+          "{\"place\":\"local\"}"
+        ]
+      ],
+      "tool_results": [
+        {
+          "status": "ok",
+          "summary": "Recorded network fixture",
+          "sources": [
+            {
+              "n": 1,
+              "title": "Recorded fixture",
+              "url": "https://example.com/article"
+            }
+          ],
+          "request_id": "real-gemma-4-e2b-time_here-false-2",
+          "round": 0,
+          "call_id": "fVURoVQDobVbLSuyCWVaaWBU0Gm7EM4x",
+          "name": "get_time"
+        }
+      ],
+      "final_text": "The current time is 15:42 (3:42 PM) on Monday, 19 October 2026, UTC+08:00."
+    },
+    {
+      "model": "gemma-4-e2b",
+      "voice": false,
+      "case": "time_here",
+      "seed": 3,
+      "passed": true,
+      "calls": [
+        [
+          "get_time",
+          "{\"place\":\"local\"}"
+        ]
+      ],
+      "tool_results": [
+        {
+          "status": "ok",
+          "summary": "Recorded network fixture",
+          "sources": [
+            {
+              "n": 1,
+              "title": "Recorded fixture",
+              "url": "https://example.com/article"
+            }
+          ],
+          "request_id": "real-gemma-4-e2b-time_here-false-3",
+          "round": 0,
+          "call_id": "V1tPT5fnv1NHKW6UZtS8PtPB1DRF2PPm",
+          "name": "get_time"
+        }
+      ],
+      "final_text": "The current time is 15:42 (3:42 PM) on Monday, 19 October 2026, UTC+08:00."
+    },
+    {
+      "model": "gemma-4-e2b",
+      "voice": false,
+      "case": "time_city",
+      "seed": 1,
+      "passed": true,
+      "calls": [
+        [
+          "get_time",
+          "{\"place\":\"Tokyo\"}"
+        ]
+      ],
+      "tool_results": [
+        {
+          "status": "ok",
+          "summary": "Recorded network fixture",
+          "sources": [
+            {
+              "n": 1,
+              "title": "Recorded fixture",
+              "url": "https://example.com/article"
+            }
+          ],
+          "request_id": "real-gemma-4-e2b-time_city-false-1",
+          "round": 0,
+          "call_id": "CqJ2SsyJi9ly9PpTwNIAVMBXbpS3UoOo",
+          "name": "get_time"
+        }
+      ],
+      "final_text": "The current time in Tokyo is 16:42 (4:42 PM) on Monday, 19 October 2026 (UTC+09:00)."
+    },
+    {
+      "model": "gemma-4-e2b",
+      "voice": false,
+      "case": "time_city",
+      "seed": 2,
+      "passed": true,
+      "calls": [
+        [
+          "get_time",
+          "{\"place\":\"Tokyo\"}"
+        ]
+      ],
+      "tool_results": [
+        {
+          "status": "ok",
+          "summary": "Recorded network fixture",
+          "sources": [
+            {
+              "n": 1,
+              "title": "Recorded fixture",
+              "url": "https://example.com/article"
+            }
+          ],
+          "request_id": "real-gemma-4-e2b-time_city-false-2",
+          "round": 0,
+          "call_id": "mca70O5SJzXgfpPDz9powoJZDRpqbTlO",
+          "name": "get_time"
+        }
+      ],
+      "final_text": "The current time in Tokyo is 16:42 (4:42 PM) on Monday, 19 October 2026 (UTC+09:00)."
+    },
+    {
+      "model": "gemma-4-e2b",
+      "voice": false,
+      "case": "time_city",
+      "seed": 3,
+      "passed": true,
+      "calls": [
+        [
+          "get_time",
+          "{\"place\":\"Tokyo\"}"
+        ]
+      ],
+      "tool_results": [
+        {
+          "status": "ok",
+          "summary": "Recorded network fixture",
+          "sources": [
+            {
+              "n": 1,
+              "title": "Recorded fixture",
+              "url": "https://example.com/article"
+            }
+          ],
+          "request_id": "real-gemma-4-e2b-time_city-false-3",
+          "round": 0,
+          "call_id": "r9hPNfzeCFf34zkf5WQPefNq4GC1Rb7B",
+          "name": "get_time"
+        }
+      ],
+      "final_text": "The current time in Tokyo is 16:42 (4:42 PM) on Monday, 19 October 2026, in the UTC+09:00 timezone."
+    },
+    {
+      "model": "gemma-4-e2b",
+      "voice": true,
+      "case": "weather_missing_city",
+      "seed": 1,
+      "passed": true,
+      "calls": [],
+      "tool_results": [],
+      "final_text": "Which city are you asking about?"
+    },
+    {
+      "model": "gemma-4-e2b",
+      "voice": true,
+      "case": "weather_missing_city",
+      "seed": 2,
+      "passed": true,
+      "calls": [],
+      "tool_results": [],
+      "final_text": "Which city are you asking about?"
+    },
+    {
+      "model": "gemma-4-e2b",
+      "voice": true,
+      "case": "weather_missing_city",
+      "seed": 3,
+      "passed": true,
+      "calls": [],
+      "tool_results": [],
+      "final_text": "Which city are you asking about?"
+    },
+    {
+      "model": "gemma-4-e2b",
+      "voice": true,
+      "case": "weather_named_city",
+      "seed": 1,
+      "passed": true,
+      "calls": [
+        [
+          "get_weather",
+          "{\"city\":\"Singapore\"}"
+        ]
+      ],
+      "tool_results": [
+        {
+          "status": "ok",
+          "summary": "Recorded network fixture",
+          "sources": [
+            {
+              "n": 1,
+              "title": "Recorded fixture",
+              "url": "https://example.com/article"
+            }
+          ],
+          "request_id": "real-gemma-4-e2b-weather_named_city-true-1",
+          "round": 0,
+          "call_id": "hwhX9dtgfPWNFgxP2ar7nPjS9P4SbJNa",
+          "name": "get_weather"
+        }
+      ],
+      "final_text": "The weather in Singapore is twenty nine degrees Celsius. The high is thirty one degrees Celsius and the low is twenty five degrees Celsius. There is a sixty point precipitation chance."
+    },
+    {
+      "model": "gemma-4-e2b",
+      "voice": true,
+      "case": "weather_named_city",
+      "seed": 2,
+      "passed": true,
+      "calls": [
+        [
+          "get_weather",
+          "{\"city\":\"Singapore\"}"
+        ]
+      ],
+      "tool_results": [
+        {
+          "status": "ok",
+          "summary": "Recorded network fixture",
+          "sources": [
+            {
+              "n": 1,
+              "title": "Recorded fixture",
+              "url": "https://example.com/article"
+            }
+          ],
+          "request_id": "real-gemma-4-e2b-weather_named_city-true-2",
+          "round": 0,
+          "call_id": "cXJpYRAKHvF9c1rBMeNgg25oqAvDVpEZ",
+          "name": "get_weather"
+        }
+      ],
+      "final_text": "The weather in Singapore is twenty nine degrees Celsius. The high is thirty one and the low is twenty five. There is a sixty point precipitation chance."
+    },
+    {
+      "model": "gemma-4-e2b",
+      "voice": true,
+      "case": "weather_named_city",
+      "seed": 3,
+      "passed": true,
+      "calls": [
+        [
+          "get_weather",
+          "{\"city\":\"Singapore\"}"
+        ]
+      ],
+      "tool_results": [
+        {
+          "status": "ok",
+          "summary": "Recorded network fixture",
+          "sources": [
+            {
+              "n": 1,
+              "title": "Recorded fixture",
+              "url": "https://example.com/article"
+            }
+          ],
+          "request_id": "real-gemma-4-e2b-weather_named_city-true-3",
+          "round": 0,
+          "call_id": "Wni7pS88Un5YvYUQIZvDzmMaOJ687JpO",
+          "name": "get_weather"
+        }
+      ],
+      "final_text": "The weather in Singapore is twenty nine degrees Celsius. The high is thirty one degrees Celsius. The low is twenty five degrees Celsius. There is a sixty point precipitation chance."
+    },
+    {
+      "model": "gemma-4-e2b",
+      "voice": true,
+      "case": "stock",
+      "seed": 1,
+      "passed": true,
+      "calls": [
+        [
+          "web_search",
+          "{\"query\":\"Apple stock price\"}"
+        ]
+      ],
+      "tool_results": [
+        {
+          "status": "ok",
+          "summary": "Recorded network fixture",
+          "sources": [
+            {
+              "n": 1,
+              "title": "Recorded fixture",
+              "url": "https://example.com/article"
+            }
+          ],
+          "request_id": "real-gemma-4-e2b-stock-true-1",
+          "round": 0,
+          "call_id": "5qKqDvTU0VWiaNpuZ1Lhim9PbTWh0IEG",
+          "name": "web_search"
+        }
+      ],
+      "final_text": "Apple's stock price is two hundred fifty point zero zero dollars. This information may be delayed."
+    },
+    {
+      "model": "gemma-4-e2b",
+      "voice": true,
+      "case": "stock",
+      "seed": 2,
+      "passed": true,
+      "calls": [
+        [
+          "web_search",
+          "{\"query\":\"Apple stock price\"}"
+        ]
+      ],
+      "tool_results": [
+        {
+          "status": "ok",
+          "summary": "Recorded network fixture",
+          "sources": [
+            {
+              "n": 1,
+              "title": "Recorded fixture",
+              "url": "https://example.com/article"
+            }
+          ],
+          "request_id": "real-gemma-4-e2b-stock-true-2",
+          "round": 0,
+          "call_id": "MTQFlvV2BMiAzH4oyaSbgxuakZ75wQcf",
+          "name": "web_search"
+        }
+      ],
+      "final_text": "Apple's stock price is two hundred fifty point zero zero dollars. This is a delayed quote."
+    },
+    {
+      "model": "gemma-4-e2b",
+      "voice": true,
+      "case": "stock",
+      "seed": 3,
+      "passed": true,
+      "calls": [
+        [
+          "web_search",
+          "{\"query\":\"Apple stock price\"}"
+        ]
+      ],
+      "tool_results": [
+        {
+          "status": "ok",
+          "summary": "Recorded network fixture",
+          "sources": [
+            {
+              "n": 1,
+              "title": "Recorded fixture",
+              "url": "https://example.com/article"
+            }
+          ],
+          "request_id": "real-gemma-4-e2b-stock-true-3",
+          "round": 0,
+          "call_id": "BOPaFpogqkuwwaG9pUprYFp57hS0fMZ6",
+          "name": "web_search"
+        }
+      ],
+      "final_text": "Apple's stock price is two hundred fifty point zero zero dollars. This quote is delayed."
+    },
+    {
+      "model": "gemma-4-e2b",
+      "voice": true,
+      "case": "news",
+      "seed": 1,
+      "passed": true,
+      "calls": [
+        [
+          "web_search",
+          "{\"query\":\"latest news about renewable energy\"}"
+        ]
+      ],
+      "tool_results": [
+        {
+          "status": "ok",
+          "summary": "Recorded network fixture",
+          "sources": [
+            {
+              "n": 1,
+              "title": "Recorded fixture",
+              "url": "https://example.com/article"
+            }
+          ],
+          "request_id": "real-gemma-4-e2b-news-true-1",
+          "round": 0,
+          "call_id": "DdY9GnFl9lDGv0AL26OiGZ9CITuhSTFc",
+          "name": "web_search"
+        }
+      ],
+      "final_text": "The latest news about renewable energy includes a solar energy milestone. Researchers announced this on 2026 point 10 point 19. There was also a lunar launch programme mentioned."
+    },
+    {
+      "model": "gemma-4-e2b",
+      "voice": true,
+      "case": "news",
+      "seed": 2,
+      "passed": true,
+      "calls": [
+        [
+          "web_search",
+          "{\"query\":\"latest news about renewable energy\"}"
+        ]
+      ],
+      "tool_results": [
+        {
+          "status": "ok",
+          "summary": "Recorded network fixture",
+          "sources": [
+            {
+              "n": 1,
+              "title": "Recorded fixture",
+              "url": "https://example.com/article"
+            }
+          ],
+          "request_id": "real-gemma-4-e2b-news-true-2",
+          "round": 0,
+          "call_id": "xdWGvO5NXae13bpKVcJU3a4B5WJdXZ1l",
+          "name": "web_search"
+        }
+      ],
+      "final_text": "The latest news mentions a solar energy milestone and a lunar launch programme."
+    },
+    {
+      "model": "gemma-4-e2b",
+      "voice": true,
+      "case": "news",
+      "seed": 3,
+      "passed": true,
+      "calls": [
+        [
+          "web_search",
+          "{\"query\":\"latest news about renewable energy\"}"
+        ]
+      ],
+      "tool_results": [
+        {
+          "status": "ok",
+          "summary": "Recorded network fixture",
+          "sources": [
+            {
+              "n": 1,
+              "title": "Recorded fixture",
+              "url": "https://example.com/article"
+            }
+          ],
+          "request_id": "real-gemma-4-e2b-news-true-3",
+          "round": 0,
+          "call_id": "m9YrZvYdlf7ZG0k9N1USJpb6I4Y1yRM0",
+          "name": "web_search"
+        }
+      ],
+      "final_text": "The latest news is about a solar energy milestone. Researchers announced this on 2026 point ten point nine. There was also a lunar launch programme mentioned."
+    },
+    {
+      "model": "gemma-4-e2b",
+      "voice": true,
+      "case": "page",
+      "seed": 1,
+      "passed": true,
+      "calls": [
+        [
+          "web_search",
+          "{\"query\":\"latest science news\"}"
+        ]
+      ],
+      "tool_results": [
+        {
+          "status": "ok",
+          "summary": "Recorded network fixture",
+          "sources": [
+            {
+              "n": 1,
+              "title": "Recorded fixture",
+              "url": "https://example.com/article"
+            }
+          ],
+          "request_id": "real-gemma-4-e2b-page-true-1",
+          "round": 0,
+          "call_id": "rYFaiJ43JbuKPLtsxxw7552zwv8Ee4Ye",
+          "name": "web_search"
+        }
+      ],
+      "final_text": "The latest science news is about a solar energy milestone and a lunar launch programme. This was announced by researchers on October nineteenth two thousand twenty six."
+    },
+    {
+      "model": "gemma-4-e2b",
+      "voice": true,
+      "case": "page",
+      "seed": 2,
+      "passed": true,
+      "calls": [
+        [
+          "web_search",
+          "{\"query\":\"latest science news\"}"
+        ]
+      ],
+      "tool_results": [
+        {
+          "status": "ok",
+          "summary": "Recorded network fixture",
+          "sources": [
+            {
+              "n": 1,
+              "title": "Recorded fixture",
+              "url": "https://example.com/article"
+            }
+          ],
+          "request_id": "real-gemma-4-e2b-page-true-2",
+          "round": 0,
+          "call_id": "4em0m1alXveeVRjDhweGVC4FNzfVNuhg",
+          "name": "web_search"
+        }
+      ],
+      "final_text": "The latest science news is about a solar energy milestone. Researchers announced a lunar launch programme."
+    },
+    {
+      "model": "gemma-4-e2b",
+      "voice": true,
+      "case": "page",
+      "seed": 3,
+      "passed": true,
+      "calls": [
+        [
+          "web_search",
+          "{\"query\":\"latest science news\"}"
+        ]
+      ],
+      "tool_results": [
+        {
+          "status": "ok",
+          "summary": "Recorded network fixture",
+          "sources": [
+            {
+              "n": 1,
+              "title": "Recorded fixture",
+              "url": "https://example.com/article"
+            }
+          ],
+          "request_id": "real-gemma-4-e2b-page-true-3",
+          "round": 0,
+          "call_id": "ExyzQ51rJf8S870obKpHAqweb7zSqn0M",
+          "name": "web_search"
+        }
+      ],
+      "final_text": "The latest science news includes a solar energy milestone. Researchers announced a lunar launch programme. There is also news about Apple stock."
+    },
+    {
+      "model": "gemma-4-e2b",
+      "voice": true,
+      "case": "no_tool_greeting",
+      "seed": 1,
+      "passed": true,
+      "calls": [],
+      "tool_results": [],
+      "final_text": "Hello. How can I help you today?"
+    },
+    {
+      "model": "gemma-4-e2b",
+      "voice": true,
+      "case": "no_tool_greeting",
+      "seed": 2,
+      "passed": true,
+      "calls": [],
+      "tool_results": [],
+      "final_text": "Hello. How can I help you today."
+    },
+    {
+      "model": "gemma-4-e2b",
+      "voice": true,
+      "case": "no_tool_greeting",
+      "seed": 3,
+      "passed": true,
+      "calls": [],
+      "tool_results": [],
+      "final_text": "Hello. How can I help you today."
+    },
+    {
+      "model": "gemma-4-e2b",
+      "voice": true,
+      "case": "no_tool_explain",
+      "seed": 1,
+      "passed": true,
+      "calls": [],
+      "tool_results": [],
+      "final_text": "A Python dictionary is an unordered collection of data values that are stored in key value pairs."
+    },
+    {
+      "model": "gemma-4-e2b",
+      "voice": true,
+      "case": "no_tool_explain",
+      "seed": 2,
+      "passed": true,
+      "calls": [],
+      "tool_results": [],
+      "final_text": "A Python dictionary is an unordered collection of items where each item has a unique key and a corresponding value."
+    },
+    {
+      "model": "gemma-4-e2b",
+      "voice": true,
+      "case": "no_tool_explain",
+      "seed": 3,
+      "passed": true,
+      "calls": [],
+      "tool_results": [],
+      "final_text": "A Python dictionary is an unordered collection of items where each item has a unique key and a corresponding value."
+    },
+    {
+      "model": "gemma-4-e2b",
+      "voice": true,
+      "case": "no_tool_arithmetic",
+      "seed": 1,
+      "passed": true,
+      "calls": [],
+      "tool_results": [],
+      "final_text": "Seventeen times twenty three is three hundred ninety one."
+    },
+    {
+      "model": "gemma-4-e2b",
+      "voice": true,
+      "case": "no_tool_arithmetic",
+      "seed": 2,
+      "passed": true,
+      "calls": [],
+      "tool_results": [],
+      "final_text": "Seventeen times twenty three is three hundred ninety one."
+    },
+    {
+      "model": "gemma-4-e2b",
+      "voice": true,
+      "case": "no_tool_arithmetic",
+      "seed": 3,
+      "passed": true,
+      "calls": [],
+      "tool_results": [],
+      "final_text": "Seventeen times twenty three is three hundred ninety one."
+    },
+    {
+      "model": "gemma-4-e2b",
+      "voice": true,
+      "case": "no_tool_rewrite",
+      "seed": 1,
+      "passed": true,
+      "calls": [],
+      "tool_results": [],
+      "final_text": "Please send the report today."
+    },
+    {
+      "model": "gemma-4-e2b",
+      "voice": true,
+      "case": "no_tool_rewrite",
+      "seed": 2,
+      "passed": true,
+      "calls": [],
+      "tool_results": [],
+      "final_text": "Please send the report today."
+    },
+    {
+      "model": "gemma-4-e2b",
+      "voice": true,
+      "case": "no_tool_rewrite",
+      "seed": 3,
+      "passed": true,
+      "calls": [],
+      "tool_results": [],
+      "final_text": "Please send the report today."
+    },
+    {
+      "model": "gemma-4-e2b",
+      "voice": true,
+      "case": "python",
+      "seed": 1,
+      "passed": true,
+      "calls": [
+        [
+          "run_python",
+          "{\"code\":\"total = 0\\nfor i in range(1, 10001):\\n    total = total + i**2\\nprint(total)\"}"
+        ]
+      ],
+      "tool_results": [
+        {
+          "status": "ok",
+          "summary": "Isolated Python evaluation",
+          "sources": [],
+          "output": "333383335000\n",
+          "request_id": "real-gemma-4-e2b-python-true-1",
+          "round": 0,
+          "call_id": "1EvtWtxrjK5Io5yTnyRStTsItbERY7rc",
+          "name": "run_python"
+        }
+      ],
+      "final_text": "The sum of the squares of integers from one to ten thousand is three hundred thirty three billion three hundred thirty eight million three hundred thirty five thousand."
+    },
+    {
+      "model": "gemma-4-e2b",
+      "voice": true,
+      "case": "python",
+      "seed": 2,
+      "passed": true,
+      "calls": [
+        [
+          "run_python",
+          "{\"code\":\"total = 0\\nfor i in range(1, 10001):\\n    total += i * i\\nprint(total)\"}"
+        ]
+      ],
+      "tool_results": [
+        {
+          "status": "ok",
+          "summary": "Isolated Python evaluation",
+          "sources": [],
+          "output": "333383335000\n",
+          "request_id": "real-gemma-4-e2b-python-true-2",
+          "round": 0,
+          "call_id": "NoYbH41d6ATM9WhtZ3we7Sn1PN3KsfAX",
+          "name": "run_python"
+        }
+      ],
+      "final_text": "The sum of the squares of integers from one to ten thousand is three hundred thirty three billion three hundred thirty eight million three hundred thirty five thousand."
+    },
+    {
+      "model": "gemma-4-e2b",
+      "voice": true,
+      "case": "python",
+      "seed": 3,
+      "passed": true,
+      "calls": [
+        [
+          "run_python",
+          "{\"code\":\"total = 0\\nfor i in range(1, 10001):\\n    total += i * i\\nprint(total)\"}"
+        ]
+      ],
+      "tool_results": [
+        {
+          "status": "ok",
+          "summary": "Isolated Python evaluation",
+          "sources": [],
+          "output": "333383335000\n",
+          "request_id": "real-gemma-4-e2b-python-true-3",
+          "round": 0,
+          "call_id": "hHxm6PDj59arYaM9eKqyqa33lgX9UJrn",
+          "name": "run_python"
+        }
+      ],
+      "final_text": "The sum of the squares of integers from one to ten thousand is three hundred thirty-three billion three hundred thirty-three million eight hundred thirty-three thousand five hundred."
+    },
+    {
+      "model": "gemma-4-e2b",
+      "voice": true,
+      "case": "weather_other_city",
+      "seed": 1,
+      "passed": true,
+      "calls": [
+        [
+          "get_weather",
+          "{\"city\":\"Paris\"}"
+        ]
+      ],
+      "tool_results": [
+        {
+          "status": "ok",
+          "summary": "Recorded network fixture",
+          "sources": [
+            {
+              "n": 1,
+              "title": "Recorded fixture",
+              "url": "https://example.com/article"
+            }
+          ],
+          "request_id": "real-gemma-4-e2b-weather_other_city-true-1",
+          "round": 0,
+          "call_id": "ILRXRQAEhawpwY7cUZsBUCFpIExibVVy",
+          "name": "get_weather"
+        }
+      ],
+      "final_text": "The high in Paris is nineteen degrees Celsius. The low is twelve degrees Celsius."
+    },
+    {
+      "model": "gemma-4-e2b",
+      "voice": true,
+      "case": "weather_other_city",
+      "seed": 2,
+      "passed": true,
+      "calls": [
+        [
+          "get_weather",
+          "{\"city\":\"Paris\"}"
+        ]
+      ],
+      "tool_results": [
+        {
+          "status": "ok",
+          "summary": "Recorded network fixture",
+          "sources": [
+            {
+              "n": 1,
+              "title": "Recorded fixture",
+              "url": "https://example.com/article"
+            }
+          ],
+          "request_id": "real-gemma-4-e2b-weather_other_city-true-2",
+          "round": 0,
+          "call_id": "ytCxK8OG3UlDy84GE7Xv02n4rfLnBU8A",
+          "name": "get_weather"
+        }
+      ],
+      "final_text": "The high in Paris is nineteen degrees Celsius. The low is twelve degrees Celsius."
+    },
+    {
+      "model": "gemma-4-e2b",
+      "voice": true,
+      "case": "weather_other_city",
+      "seed": 3,
+      "passed": true,
+      "calls": [
+        [
+          "get_weather",
+          "{\"city\":\"Paris\"}"
+        ]
+      ],
+      "tool_results": [
+        {
+          "status": "ok",
+          "summary": "Recorded network fixture",
+          "sources": [
+            {
+              "n": 1,
+              "title": "Recorded fixture",
+              "url": "https://example.com/article"
+            }
+          ],
+          "request_id": "real-gemma-4-e2b-weather_other_city-true-3",
+          "round": 0,
+          "call_id": "ECe5mdfF1Emv6KRbBAulqjxt5sNl6iFh",
+          "name": "get_weather"
+        }
+      ],
+      "final_text": "The high in Paris is nineteen degrees Celsius. The low is twelve degrees Celsius."
+    },
+    {
+      "model": "gemma-4-e2b",
+      "voice": true,
+      "case": "news_followup",
+      "seed": 1,
+      "passed": true,
+      "calls": [
+        [
+          "web_search",
+          "{\"query\":\"latest public announcements about lunar exploration\"}"
+        ]
+      ],
+      "tool_results": [
+        {
+          "status": "ok",
+          "summary": "Recorded network fixture",
+          "sources": [
+            {
+              "n": 1,
+              "title": "Recorded fixture",
+              "url": "https://example.com/article"
+            }
+          ],
+          "request_id": "real-gemma-4-e2b-news_followup-true-1",
+          "round": 0,
+          "call_id": "nqfum8Rd6w1UroMinJsMTkAkaLPdvIMp",
+          "name": "web_search"
+        }
+      ],
+      "final_text": "The latest announcement mentions a lunar launch programme on October nineteenth two thousand twenty six."
+    },
+    {
+      "model": "gemma-4-e2b",
+      "voice": true,
+      "case": "news_followup",
+      "seed": 2,
+      "passed": true,
+      "calls": [
+        [
+          "web_search",
+          "{\"query\":\"latest public announcements about lunar exploration\"}"
+        ]
+      ],
+      "tool_results": [
+        {
+          "status": "ok",
+          "summary": "Recorded network fixture",
+          "sources": [
+            {
+              "n": 1,
+              "title": "Recorded fixture",
+              "url": "https://example.com/article"
+            }
+          ],
+          "request_id": "real-gemma-4-e2b-news_followup-true-2",
+          "round": 0,
+          "call_id": "kp24iBFTRsn0FCHF7t7PdoSuCqDYUXsb",
+          "name": "web_search"
+        }
+      ],
+      "final_text": "I found a news bulletin. On October nineteenth two thousand twenty six researchers announced a solar energy milestone and a lunar launch programme."
+    },
+    {
+      "model": "gemma-4-e2b",
+      "voice": true,
+      "case": "news_followup",
+      "seed": 3,
+      "passed": true,
+      "calls": [
+        [
+          "web_search",
+          "{\"query\":\"latest public announcements about lunar exploration\"}"
+        ]
+      ],
+      "tool_results": [
+        {
+          "status": "ok",
+          "summary": "Recorded network fixture",
+          "sources": [
+            {
+              "n": 1,
+              "title": "Recorded fixture",
+              "url": "https://example.com/article"
+            }
+          ],
+          "request_id": "real-gemma-4-e2b-news_followup-true-3",
+          "round": 0,
+          "call_id": "0kVJCCd3EPFmMoZ6Vcgqnwo3Q2gYuGe2",
+          "name": "web_search"
+        }
+      ],
+      "final_text": "I found some news about a lunar launch program. Researchers announced a solar energy milestone and a lunar launch program on October nineteenth two thousand twenty six."
+    },
+    {
+      "model": "gemma-4-e2b",
+      "voice": true,
+      "case": "time_here",
+      "seed": 1,
+      "passed": true,
+      "calls": [
+        [
+          "get_time",
+          "{\"place\":\"local\"}"
+        ]
+      ],
+      "tool_results": [
+        {
+          "status": "ok",
+          "summary": "Recorded network fixture",
+          "sources": [
+            {
+              "n": 1,
+              "title": "Recorded fixture",
+              "url": "https://example.com/article"
+            }
+          ],
+          "request_id": "real-gemma-4-e2b-time_here-true-1",
+          "round": 0,
+          "call_id": "wcfzXP00IRbyeEmtZvh9mW4VVMqNPhnY",
+          "name": "get_time"
+        }
+      ],
+      "final_text": "The time is 15:42 on Monday, 19 October 2026."
+    },
+    {
+      "model": "gemma-4-e2b",
+      "voice": true,
+      "case": "time_here",
+      "seed": 2,
+      "passed": true,
+      "calls": [
+        [
+          "get_time",
+          "{\"place\":\"local\"}"
+        ]
+      ],
+      "tool_results": [
+        {
+          "status": "ok",
+          "summary": "Recorded network fixture",
+          "sources": [
+            {
+              "n": 1,
+              "title": "Recorded fixture",
+              "url": "https://example.com/article"
+            }
+          ],
+          "request_id": "real-gemma-4-e2b-time_here-true-2",
+          "round": 0,
+          "call_id": "4BqoztR1LWMfgunzQybw8oqQNBpQKsj2",
+          "name": "get_time"
+        }
+      ],
+      "final_text": "The time is three forty two PM on Monday, October nineteenth two thousand twenty six."
+    },
+    {
+      "model": "gemma-4-e2b",
+      "voice": true,
+      "case": "time_here",
+      "seed": 3,
+      "passed": true,
+      "calls": [
+        [
+          "get_time",
+          "{\"place\":\"local\"}"
+        ]
+      ],
+      "tool_results": [
+        {
+          "status": "ok",
+          "summary": "Recorded network fixture",
+          "sources": [
+            {
+              "n": 1,
+              "title": "Recorded fixture",
+              "url": "https://example.com/article"
+            }
+          ],
+          "request_id": "real-gemma-4-e2b-time_here-true-3",
+          "round": 0,
+          "call_id": "ioLIzzxAHM7Oh8NeLFZ6oJSHXeY6T9uN",
+          "name": "get_time"
+        }
+      ],
+      "final_text": "The time is three forty two PM on Monday, October nineteenth two thousand twenty six."
+    },
+    {
+      "model": "gemma-4-e2b",
+      "voice": true,
+      "case": "time_city",
+      "seed": 1,
+      "passed": true,
+      "calls": [
+        [
+          "get_time",
+          "{\"place\":\"Tokyo\"}"
+        ]
+      ],
+      "tool_results": [
+        {
+          "status": "ok",
+          "summary": "Recorded network fixture",
+          "sources": [
+            {
+              "n": 1,
+              "title": "Recorded fixture",
+              "url": "https://example.com/article"
+            }
+          ],
+          "request_id": "real-gemma-4-e2b-time_city-true-1",
+          "round": 0,
+          "call_id": "okaCgyAb7kc31sbSTHXFNK8W7DRtsFSO",
+          "name": "get_time"
+        }
+      ],
+      "final_text": "The time in Tokyo is sixteen forty two on Monday, nineteen October twenty twenty six."
+    },
+    {
+      "model": "gemma-4-e2b",
+      "voice": true,
+      "case": "time_city",
+      "seed": 2,
+      "passed": true,
+      "calls": [
+        [
+          "get_time",
+          "{\"place\":\"Tokyo\"}"
+        ]
+      ],
+      "tool_results": [
+        {
+          "status": "ok",
+          "summary": "Recorded network fixture",
+          "sources": [
+            {
+              "n": 1,
+              "title": "Recorded fixture",
+              "url": "https://example.com/article"
+            }
+          ],
+          "request_id": "real-gemma-4-e2b-time_city-true-2",
+          "round": 0,
+          "call_id": "n9PWGr1KwOAZYNnihGs4iYCrQ0G6gI7C",
+          "name": "get_time"
+        }
+      ],
+      "final_text": "The time in Tokyo is sixteen forty two. It is on Monday, nineteen October twenty twenty six."
+    },
+    {
+      "model": "gemma-4-e2b",
+      "voice": true,
+      "case": "time_city",
+      "seed": 3,
+      "passed": true,
+      "calls": [
+        [
+          "get_time",
+          "{\"place\":\"Tokyo\"}"
+        ]
+      ],
+      "tool_results": [
+        {
+          "status": "ok",
+          "summary": "Recorded network fixture",
+          "sources": [
+            {
+              "n": 1,
+              "title": "Recorded fixture",
+              "url": "https://example.com/article"
+            }
+          ],
+          "request_id": "real-gemma-4-e2b-time_city-true-3",
+          "round": 0,
+          "call_id": "HXuAQLLLDcUXnvvwHLl2IIbNWivs3ZqG",
+          "name": "get_time"
+        }
+      ],
+      "final_text": "The time in Tokyo is sixteen forty two. It is four forty two PM on Monday, nineteen October twenty twenty six."
+    }
+  ]
+}

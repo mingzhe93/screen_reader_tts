@@ -1,7 +1,14 @@
 // Text shared by the Assistant page and the Models page: sizes, context labels, the
 // memory estimate shown in a tooltip and the memory-fit rule (plan §5.2–5.3).
 
-import type { AssistantHardware, AssistantMemoryModel, AssistantModelInfo } from "./types";
+import type { AssistantHardware, AssistantMemoryModel, AssistantModelInfo, AssistantModelTier } from "./types";
+
+export const TIER_LABELS: Record<AssistantModelTier, string> = {
+  small: "Small",
+  mid: "Mid",
+  large: "Large",
+  "extra-large": "Extra large",
+};
 
 export function gigabytes(bytes: number): string {
   return (bytes / (1024 * 1024 * 1024)).toFixed(1);
@@ -20,7 +27,7 @@ export function memoryTooltip(model: AssistantModelInfo): string {
   const estimate = model.memory_estimate;
   const total = estimate.gpu_mib + estimate.host_mib;
   const source = estimate.measured
-    ? "Measured with llama.cpp on Apple Silicon."
+    ? "Measured with llama.cpp."
     : "Calculated from the model's layout; not measured yet.";
   return [
     `Estimated memory with ${contextLabel(estimate.ctx_size)} context: about ${gibFromMib(total)} GB.`,

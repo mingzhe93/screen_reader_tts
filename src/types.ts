@@ -200,7 +200,7 @@ export type ThemeMode = "dark" | "light";
 
 // Assistant (local LLM chat). Payload fields are snake_case, as sent by the Rust backend.
 
-export type AssistantModelTier = "small" | "mid" | "mid-high" | "large";
+export type AssistantModelTier = "small" | "mid" | "large" | "extra-large";
 
 export type AssistantModelInfo = {
   id: string;
@@ -260,7 +260,8 @@ export type AssistantHardware = {
   unified_memory: boolean;
   devices: AssistantHardwareDevice[];
   devices_known: boolean;
-  recommended_tier: AssistantModelTier;
+  /** Catalogue id of the one model recommended for this computer. */
+  recommended_model: string;
   reason: string;
 };
 
@@ -288,6 +289,8 @@ export type AssistantDownloadProgressPayload = {
   file: string;
   downloaded: number;
   total: number;
+  /** Set while `file` is hashed after its download; shown instead of the download figures. */
+  verifying: { done: number; total: number } | null;
 };
 
 /** One earlier turn sent to the model. `images` are data URLs. */
@@ -310,6 +313,9 @@ export type AssistantChatDeltaPayload = {
   reasoning: string | null;
 };
 
+/** What the conversation takes of the context window at the start of the next turn. */
+export type AssistantContextUse = { tokens: number; ctx_size: number };
+
 export type AssistantChatDonePayload = {
   final_text?: string;
   final_round?: number;
@@ -318,6 +324,8 @@ export type AssistantChatDonePayload = {
   timings?: { predicted_per_second?: number };
   thinking_budget_tokens?: number | null;
   completion_tokens?: number;
+  /** Absent when the turn was stopped or failed. */
+  context?: AssistantContextUse;
   request_id: string;
   finish_reason: string | null;
   stopped: boolean;

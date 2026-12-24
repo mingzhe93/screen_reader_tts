@@ -47,6 +47,8 @@ mod assistant_phrases;
 #[cfg(feature = "build-base")]
 mod assistant_conversation;
 #[cfg(feature = "build-base")]
+mod assistant_profile;
+#[cfg(feature = "build-base")]
 mod assistant_tools;
 #[cfg(feature = "build-base")]
 mod assistant_tools_network;

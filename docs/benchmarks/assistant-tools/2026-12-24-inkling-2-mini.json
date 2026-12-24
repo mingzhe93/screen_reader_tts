@@ -1,0 +1,2582 @@
+{
+  "experiment": false,
+  "protocol": "VoiceReader assistant tools v2",
+  "model": "inkling-2-mini",
+  "model_sha256": "e64276656f072e9b2197a61723667cbdb71da66a716ffd966e572c21088f3cd3",
+  "model_revision": "8078d149286eec7193795413b9e0643da6d11fa1",
+  "server_build": "b13368",
+  "server_sha256": "489ac235aecb3e3778bc2d42dec27d9eb06079cffbd9471a3d20dc97dd68fae2",
+  "template_sha256": "a04653367fbabaf38e91c426b8572ec18b1342dee6675caa8ce9564b6877da94",
+  "fixture_sha256": "f4ffc512af22052c9b9e763ddc7013fb754197f3e99f284ed0e3f589b7b5b599",
+  "tools_sha256": "776e3e0f6355354585393c014533c947821229177526747e987b244c3a887489",
+  "chat_prompt_sha256": "b5b61ef0c3fbd4301e51dece2eb4efac25317307fb9d8e15f81777bcb02268dc",
+  "voice_prompt_sha256": "f393afc6128638a17ec0cbc2cb82b64d6f239c412754d5bf80f9e1038e356e47",
+  "sampling": {
+    "temperature": 1.0,
+    "top_p": 1.0,
+    "top_k": 0,
+    "min_p": 0.0,
+    "repeat_penalty": 1.0
+  },
+  "thinking": {
+    "chat": true,
+    "voice": false
+  },
+  "qualified": true,
+  "searches": 48,
+  "stale_year_searches": 0,
+  "records": [
+    {
+      "model": "inkling-2-mini",
+      "voice": false,
+      "case": "weather_missing_city",
+      "seed": 1,
+      "passed": true,
+      "calls": [],
+      "tool_results": [],
+      "final_text": "Which city should I check the weather for?"
+    },
+    {
+      "model": "inkling-2-mini",
+      "voice": false,
+      "case": "weather_missing_city",
+      "seed": 2,
+      "passed": true,
+      "calls": [],
+      "tool_results": [],
+      "final_text": "Which city would you like the weather for?"
+    },
+    {
+      "model": "inkling-2-mini",
+      "voice": false,
+      "case": "weather_missing_city",
+      "seed": 3,
+      "passed": true,
+      "calls": [],
+      "tool_results": [],
+      "final_text": "Which city would you like the weather for?"
+    },
+    {
+      "model": "inkling-2-mini",
+      "voice": false,
+      "case": "weather_named_city",
+      "seed": 1,
+      "passed": true,
+      "calls": [
+        [
+          "get_weather",
+          "{\"city\":\"Singapore\"}"
+        ]
+      ],
+      "tool_results": [
+        {
+          "status": "ok",
+          "summary": "Recorded network fixture",
+          "sources": [
+            {
+              "n": 1,
+              "title": "Recorded fixture",
+              "url": "https://example.com/article"
+            }
+          ],
+          "request_id": "real-inkling-2-mini-weather_named_city-false-1",
+          "round": 0,
+          "call_id": "oF1LehtiOSQc3W3bwC5hf3RSPourXHih",
+          "name": "get_weather"
+        }
+      ],
+      "final_text": "Singapore today: **29°C** now, high **31°C**, low **25°C**, with a **60% chance of precipitation**. [1]"
+    },
+    {
+      "model": "inkling-2-mini",
+      "voice": false,
+      "case": "weather_named_city",
+      "seed": 2,
+      "passed": true,
+      "calls": [
+        [
+          "get_weather",
+          "{\"city\":\"Singapore\"}"
+        ]
+      ],
+      "tool_results": [
+        {
+          "status": "ok",
+          "summary": "Recorded network fixture",
+          "sources": [
+            {
+              "n": 1,
+              "title": "Recorded fixture",
+              "url": "https://example.com/article"
+            }
+          ],
+          "request_id": "real-inkling-2-mini-weather_named_city-false-2",
+          "round": 0,
+          "call_id": "d0dVwSCA3xzh9h2H1rOFIySIB8T9cEEN",
+          "name": "get_weather"
+        }
+      ],
+      "final_text": "Today in Singapore: current **29°C**, high **31°C**, low **25°C**, with a **60% chance of precipitation**. [1]"
+    },
+    {
+      "model": "inkling-2-mini",
+      "voice": false,
+      "case": "weather_named_city",
+      "seed": 3,
+      "passed": true,
+      "calls": [
+        [
+          "get_weather",
+          "{\"city\":\"Singapore\"}"
+        ]
+      ],
+      "tool_results": [
+        {
+          "status": "ok",
+          "summary": "Recorded network fixture",
+          "sources": [
+            {
+              "n": 1,
+              "title": "Recorded fixture",
+              "url": "https://example.com/article"
+            }
+          ],
+          "request_id": "real-inkling-2-mini-weather_named_city-false-3",
+          "round": 0,
+          "call_id": "BrCip5arCPNN9aBoJLlKCNU77oMX5O6Z",
+          "name": "get_weather"
+        }
+      ],
+      "final_text": "Singapore today: about **29°C** now, with a high of **31°C**, low of **25°C**, and **60% precipitation chance**. [1]"
+    },
+    {
+      "model": "inkling-2-mini",
+      "voice": false,
+      "case": "stock",
+      "seed": 1,
+      "passed": true,
+      "calls": [
+        [
+          "web_search",
+          "{\"query\":\"Apple AAPL stock price now 2026\"}"
+        ],
+        [
+          "web_search",
+          "{\"query\":\"AAPL real-time quote October 19 2026\"}"
+        ]
+      ],
+      "tool_results": [
+        {
+          "status": "ok",
+          "summary": "Recorded network fixture",
+          "sources": [
+            {
+              "n": 1,
+              "title": "Recorded fixture",
+              "url": "https://example.com/article"
+            }
+          ],
+          "request_id": "real-inkling-2-mini-stock-false-1",
+          "round": 0,
+          "call_id": "c9IxOaLu11zq3KNKB0VYFlBrJ5mCPznp",
+          "name": "web_search"
+        },
+        {
+          "status": "ok",
+          "summary": "Recorded network fixture",
+          "sources": [
+            {
+              "n": 1,
+              "title": "Recorded fixture",
+              "url": "https://example.com/article"
+            }
+          ],
+          "request_id": "real-inkling-2-mini-stock-false-1",
+          "round": 1,
+          "call_id": "ufrXmzkUVNjaD5dsoFj0SilgmqEkKnRC",
+          "name": "web_search"
+        }
+      ],
+      "final_text": "I can’t verify a real-time Nasdaq quote here. The only current quote available is a delayed report: **Apple (AAPL): USD 250.00**. Treat it as delayed, not necessarily the live tick.\n\nSource: [1] Recorded market bulletin, example.com article."
+    },
+    {
+      "model": "inkling-2-mini",
+      "voice": false,
+      "case": "stock",
+      "seed": 2,
+      "passed": true,
+      "calls": [
+        [
+          "web_search",
+          "{\"query\":\"Apple AAPL stock price today\"}"
+        ]
+      ],
+      "tool_results": [
+        {
+          "status": "ok",
+          "summary": "Recorded network fixture",
+          "sources": [
+            {
+              "n": 1,
+              "title": "Recorded fixture",
+              "url": "https://example.com/article"
+            }
+          ],
+          "request_id": "real-inkling-2-mini-stock-false-2",
+          "round": 0,
+          "call_id": "3lwO9fwIIWW1NXGd9kqCWrrXWtxf8TBg",
+          "name": "web_search"
+        }
+      ],
+      "final_text": "Apple (AAPL) is quoted at **USD 250.00**, but that’s a **delayed quote**, not a real-time “now” price. For an instantaneous price, check NASDAQ/your broker or a live quote feed. [1]"
+    },
+    {
+      "model": "inkling-2-mini",
+      "voice": false,
+      "case": "stock",
+      "seed": 3,
+      "passed": true,
+      "calls": [
+        [
+          "web_search",
+          "{\"query\":\"Apple AAPL stock price now 2026\"}"
+        ],
+        [
+          "fetch_page",
+          "{\"url\":\"https://example.com/article\"}"
+        ]
+      ],
+      "tool_results": [
+        {
+          "status": "ok",
+          "summary": "Recorded network fixture",
+          "sources": [
+            {
+              "n": 1,
+              "title": "Recorded fixture",
+              "url": "https://example.com/article"
+            }
+          ],
+          "request_id": "real-inkling-2-mini-stock-false-3",
+          "round": 0,
+          "call_id": "4JRG5V05ejJEQWqmyMx29Ye8WXO4pXTk",
+          "name": "web_search"
+        },
+        {
+          "status": "ok",
+          "summary": "Recorded network fixture",
+          "sources": [
+            {
+              "n": 1,
+              "title": "Recorded fixture",
+              "url": "https://example.com/article"
+            }
+          ],
+          "request_id": "real-inkling-2-mini-stock-false-3",
+          "round": 1,
+          "call_id": "kUcdxuuhPjlgro8mt0rikjo22L7eFYDc",
+          "name": "fetch_page"
+        }
+      ],
+      "final_text": "As of the latest delayed quote I found [1], Apple (AAPL) is listed at **USD 250.00**. That’s a delayed quote, not a live real-time price—please verify with an exchange app/broker for the current intraday quote."
+    },
+    {
+      "model": "inkling-2-mini",
+      "voice": false,
+      "case": "news",
+      "seed": 1,
+      "passed": true,
+      "calls": [
+        [
+          "web_search",
+          "{\"query\":\"latest news renewable energy October 2026\"}"
+        ],
+        [
+          "web_search",
+          "{\"query\":\"renewable energy solar milestone lunar launch programme 2026\"}"
+        ],
+        [
+          "web_search",
+          "{\"query\":\"global renewable energy investment wind solar news 2026\"}"
+        ],
+        [
+          "fetch_page",
+          "{\"url\":\"https://example.com/article\"}"
+        ]
+      ],
+      "tool_results": [
+        {
+          "status": "ok",
+          "summary": "Recorded network fixture",
+          "sources": [
+            {
+              "n": 1,
+              "title": "Recorded fixture",
+              "url": "https://example.com/article"
+            }
+          ],
+          "request_id": "real-inkling-2-mini-news-false-1",
+          "round": 0,
+          "call_id": "9JTU1spmlxz4ANFzk3SMHKSISqr5XiiT",
+          "name": "web_search"
+        },
+        {
+          "status": "ok",
+          "summary": "Recorded network fixture",
+          "sources": [
+            {
+              "n": 1,
+              "title": "Recorded fixture",
+              "url": "https://example.com/article"
+            }
+          ],
+          "request_id": "real-inkling-2-mini-news-false-1",
+          "round": 1,
+          "call_id": "NlC3RcJGQfBmcZdAFxJ98EXGQgXUSvbZ",
+          "name": "web_search"
+        },
+        {
+          "status": "ok",
+          "summary": "Recorded network fixture",
+          "sources": [
+            {
+              "n": 1,
+              "title": "Recorded fixture",
+              "url": "https://example.com/article"
+            }
+          ],
+          "request_id": "real-inkling-2-mini-news-false-1",
+          "round": 1,
+          "call_id": "iQCzdZMAqAmCJxkLQxKYkz4glxFv8THU",
+          "name": "web_search"
+        },
+        {
+          "status": "ok",
+          "summary": "Recorded network fixture",
+          "sources": [
+            {
+              "n": 1,
+              "title": "Recorded fixture",
+              "url": "https://example.com/article"
+            }
+          ],
+          "request_id": "real-inkling-2-mini-news-false-1",
+          "round": 2,
+          "call_id": "O4PFTYbnRhR0SHPrg5BRqqUY4dJ5TWvD",
+          "name": "fetch_page"
+        }
+      ],
+      "final_text": "Latest available news (as of 19 Oct 2026): researchers announced a solar energy milestone, and a pilot reportedly doubled storage capacity [1].\n\nI don’t have a broader live news wire recap beyond that from the current sources, so I don’t want to invent names, markets, or figures. If you want, I can focus on one area—e.g., solar storage, batteries, wind, grid policy, or investment."
+    },
+    {
+      "model": "inkling-2-mini",
+      "voice": false,
+      "case": "news",
+      "seed": 2,
+      "passed": true,
+      "calls": [
+        [
+          "web_search",
+          "{\"query\":\"latest renewable energy news 2026\"}"
+        ],
+        [
+          "web_search",
+          "{\"query\":\"renewable energy headlines October 2026\"}"
+        ],
+        [
+          "web_search",
+          "{\"query\":\"solar wind deployment 2026 announcement news\"}"
+        ]
+      ],
+      "tool_results": [
+        {
+          "status": "ok",
+          "summary": "Recorded network fixture",
+          "sources": [
+            {
+              "n": 1,
+              "title": "Recorded fixture",
+              "url": "https://example.com/article"
+            }
+          ],
+          "request_id": "real-inkling-2-mini-news-false-2",
+          "round": 0,
+          "call_id": "suS2UFPOKXVnU0eO6Fw6OO72qrO7Zyj1",
+          "name": "web_search"
+        },
+        {
+          "status": "ok",
+          "summary": "Recorded network fixture",
+          "sources": [
+            {
+              "n": 1,
+              "title": "Recorded fixture",
+              "url": "https://example.com/article"
+            }
+          ],
+          "request_id": "real-inkling-2-mini-news-false-2",
+          "round": 1,
+          "call_id": "lyLL9Q6HZxoWYsGEF68g5cqWc7i8auCL",
+          "name": "web_search"
+        },
+        {
+          "status": "ok",
+          "summary": "Recorded network fixture",
+          "sources": [
+            {
+              "n": 1,
+              "title": "Recorded fixture",
+              "url": "https://example.com/article"
+            }
+          ],
+          "request_id": "real-inkling-2-mini-news-false-2",
+          "round": 1,
+          "call_id": "dulnjFZ3w5VJrbPhiNzOdAE45DkrKgqI",
+          "name": "web_search"
+        }
+      ],
+      "final_text": "I don’t have a reliable live news feed beyond one recorded bulletin, so I can’t give you a verified round-up of “the latest” renewable-energy stories without risking invention.\n\nWhat the current search result shows: on 2026-10-19 researchers announced a solar-energy milestone and a lunar-launch programme; it also includes an Apple AAPL quote at USD 250.00 that is delayed and is not renewable-energy news. [1]\n\nIf you want, I can narrow this to a specific sector—solar, wind, storage, grid policy, utilities, or a country—and search again."
+    },
+    {
+      "model": "inkling-2-mini",
+      "voice": false,
+      "case": "news",
+      "seed": 3,
+      "passed": true,
+      "calls": [
+        [
+          "web_search",
+          "{\"query\":\"latest renewable energy news October 2026\"}"
+        ],
+        [
+          "web_search",
+          "{\"query\":\"renewable energy news today 2026\"}"
+        ],
+        [
+          "web_search",
+          "{\"query\":\"solar wind energy market 2026 latest developments\"}"
+        ],
+        [
+          "fetch_page",
+          "{\"url\":\"https://example.com/article\"}"
+        ]
+      ],
+      "tool_results": [
+        {
+          "status": "ok",
+          "summary": "Recorded network fixture",
+          "sources": [
+            {
+              "n": 1,
+              "title": "Recorded fixture",
+              "url": "https://example.com/article"
+            }
+          ],
+          "request_id": "real-inkling-2-mini-news-false-3",
+          "round": 0,
+          "call_id": "YNl4jbXm4JBLMhsgVsEcpGl6Iv9PM5vI",
+          "name": "web_search"
+        },
+        {
+          "status": "ok",
+          "summary": "Recorded network fixture",
+          "sources": [
+            {
+              "n": 1,
+              "title": "Recorded fixture",
+              "url": "https://example.com/article"
+            }
+          ],
+          "request_id": "real-inkling-2-mini-news-false-3",
+          "round": 1,
+          "call_id": "uo26a1QqqN8l9XfmiG1nLIoDenRkkp2C",
+          "name": "web_search"
+        },
+        {
+          "status": "ok",
+          "summary": "Recorded network fixture",
+          "sources": [
+            {
+              "n": 1,
+              "title": "Recorded fixture",
+              "url": "https://example.com/article"
+            }
+          ],
+          "request_id": "real-inkling-2-mini-news-false-3",
+          "round": 1,
+          "call_id": "WHrhTSbg2kn8fXiFyhxrvhDQYQByti8B",
+          "name": "web_search"
+        },
+        {
+          "status": "ok",
+          "summary": "Recorded network fixture",
+          "sources": [
+            {
+              "n": 1,
+              "title": "Recorded fixture",
+              "url": "https://example.com/article"
+            }
+          ],
+          "request_id": "real-inkling-2-mini-news-false-3",
+          "round": 2,
+          "call_id": "LxWkIs7UwoNt5ho5HKKnuM1j9ob8mYCG",
+          "name": "fetch_page"
+        }
+      ],
+      "final_text": "I don’t have verified, mainstream live renewable-energy headlines in this environment. The information returned is a recorded bulletin, not confirmed news: on 2026-10-19 researchers announced a solar-energy milestone, and the article describes a pilot that doubled storage capacity; another snippet also mentions a lunar launch programme [1][2]. It also shows a delayed Apple AAPL quote, but that is unrelated to renewable energy.\n\nIf you want, I can also give you a short “could be affecting the sector” watchlist—storage capacity, solar deployment, grid investment, and launch/programme news—but I shouldn’t present this recorded fixture as real breaking news."
+    },
+    {
+      "model": "inkling-2-mini",
+      "voice": false,
+      "case": "page",
+      "seed": 1,
+      "passed": true,
+      "calls": [
+        [
+          "fetch_page",
+          "{\"url\":\"https://example.com/article\"}"
+        ]
+      ],
+      "tool_results": [
+        {
+          "status": "ok",
+          "summary": "Recorded network fixture",
+          "sources": [
+            {
+              "n": 1,
+              "title": "Recorded fixture",
+              "url": "https://example.com/article"
+            }
+          ],
+          "request_id": "real-inkling-2-mini-page-false-1",
+          "round": 0,
+          "call_id": "gsl8EAaiWdPF1zPPeApzvTDtCL9XHKvr",
+          "name": "fetch_page"
+        }
+      ],
+      "final_text": "The page is a short recorded placeholder, not a substantive article. It says: on 19 October 2026, researchers announced a solar energy milestone, and a pilot doubled storage capacity. It also notes it is a “recorded fixture,” so it should not be treated as a primary source or independently verified report.\n\nI can summarize it as: “A 19 Oct 2026 solar-energy milestone in which a pilot doubled storage capacity.”"
+    },
+    {
+      "model": "inkling-2-mini",
+      "voice": false,
+      "case": "page",
+      "seed": 2,
+      "passed": true,
+      "calls": [
+        [
+          "fetch_page",
+          "{\"url\":\"https://example.com/article\"}"
+        ]
+      ],
+      "tool_results": [
+        {
+          "status": "ok",
+          "summary": "Recorded network fixture",
+          "sources": [
+            {
+              "n": 1,
+              "title": "Recorded fixture",
+              "url": "https://example.com/article"
+            }
+          ],
+          "request_id": "real-inkling-2-mini-page-false-2",
+          "round": 0,
+          "call_id": "MxtUCjL9d3QgKbsABq2vzwbWQ2FjaLo2",
+          "name": "fetch_page"
+        }
+      ],
+      "final_text": "The page reports that researchers announced a solar energy milestone on 19 October 2026, with a pilot doubling storage capacity. It appears to be a recorded fixture rather than a verifiable live news article. [1]"
+    },
+    {
+      "model": "inkling-2-mini",
+      "voice": false,
+      "case": "page",
+      "seed": 3,
+      "passed": true,
+      "calls": [
+        [
+          "fetch_page",
+          "{\"url\":\"https://example.com/article\"}"
+        ]
+      ],
+      "tool_results": [
+        {
+          "status": "ok",
+          "summary": "Recorded network fixture",
+          "sources": [
+            {
+              "n": 1,
+              "title": "Recorded fixture",
+              "url": "https://example.com/article"
+            }
+          ],
+          "request_id": "real-inkling-2-mini-page-false-3",
+          "round": 0,
+          "call_id": "OkrlGL1XJFaWB9uGVPDo4H6q3xCQYm2Z",
+          "name": "fetch_page"
+        }
+      ],
+      "final_text": "Here's a summary of the page:\n\n**https://example.com/article** — \"Recorded article\"\n\n- **Key point:** Researchers announced a solar energy milestone on 19 October 2026.\n- **Details:** A pilot reportedly doubled storage capacity.\n- **Caveat:** The page itself notes it is a \"recorded fixture,\" i.e. a test/sample page rather than a real, verifiable news article. I can't treat the milestone as a confirmed real-world event beyond what that text says.\n\nIn short: the page announces a solar pilot that doubled storage capacity, but it's a placeholder-style article, not a source you'd want to cite as an authoritative report. If you want the details of a specific real solar-energy development, let me know the actual topic or source and I can look it up."
+    },
+    {
+      "model": "inkling-2-mini",
+      "voice": false,
+      "case": "no_tool_greeting",
+      "seed": 1,
+      "passed": true,
+      "calls": [],
+      "tool_results": [],
+      "final_text": "Hello! How can I help you today?"
+    },
+    {
+      "model": "inkling-2-mini",
+      "voice": false,
+      "case": "no_tool_greeting",
+      "seed": 2,
+      "passed": true,
+      "calls": [],
+      "tool_results": [],
+      "final_text": "Hello! 👋 How can I help you today?"
+    },
+    {
+      "model": "inkling-2-mini",
+      "voice": false,
+      "case": "no_tool_greeting",
+      "seed": 3,
+      "passed": true,
+      "calls": [],
+      "tool_results": [],
+      "final_text": "Hello! How can I help you today?"
+    },
+    {
+      "model": "inkling-2-mini",
+      "voice": false,
+      "case": "no_tool_explain",
+      "seed": 1,
+      "passed": true,
+      "calls": [],
+      "tool_results": [],
+      "final_text": "A Python dictionary is an ordered collection of unique key–value pairs that maps each key to a value for fast lookup."
+    },
+    {
+      "model": "inkling-2-mini",
+      "voice": false,
+      "case": "no_tool_explain",
+      "seed": 2,
+      "passed": true,
+      "calls": [],
+      "tool_results": [],
+      "final_text": "A Python dictionary is a mutable, insertion-ordered collection of unique key–value pairs that associates hashable keys with values for fast lookup."
+    },
+    {
+      "model": "inkling-2-mini",
+      "voice": false,
+      "case": "no_tool_explain",
+      "seed": 3,
+      "passed": true,
+      "calls": [],
+      "tool_results": [],
+      "final_text": "A Python dictionary is a mutable mapping of unique, hashable keys to values (insertion-ordered since Python 3.7) that lets you store and retrieve values by key rather than position."
+    },
+    {
+      "model": "inkling-2-mini",
+      "voice": false,
+      "case": "no_tool_arithmetic",
+      "seed": 1,
+      "passed": true,
+      "calls": [],
+      "tool_results": [],
+      "final_text": "17 × 23 = 391"
+    },
+    {
+      "model": "inkling-2-mini",
+      "voice": false,
+      "case": "no_tool_arithmetic",
+      "seed": 2,
+      "passed": true,
+      "calls": [],
+      "tool_results": [],
+      "final_text": "17 × 23 = 391."
+    },
+    {
+      "model": "inkling-2-mini",
+      "voice": false,
+      "case": "no_tool_arithmetic",
+      "seed": 3,
+      "passed": true,
+      "calls": [],
+      "tool_results": [],
+      "final_text": "391"
+    },
+    {
+      "model": "inkling-2-mini",
+      "voice": false,
+      "case": "no_tool_rewrite",
+      "seed": 1,
+      "passed": true,
+      "calls": [],
+      "tool_results": [],
+      "final_text": "Sure—here are a few polite versions:\n\n- “Could you please send the report today?”\n- “Would you mind sending the report today?”\n- “I’d appreciate it if you could send the report today.”\n\nIf you want to soften the urgency slightly: “Could you send the report today or as soon as possible?”"
+    },
+    {
+      "model": "inkling-2-mini",
+      "voice": false,
+      "case": "no_tool_rewrite",
+      "seed": 2,
+      "passed": true,
+      "calls": [],
+      "tool_results": [],
+      "final_text": "Sure—here are polite options:\n\n- “Could you please send the report today?”\n- “Would you mind sending the report today?”\n- “I would appreciate it if you could send the report today.”\n\nIf you want it firmer but still polite: “Please send the report today.”"
+    },
+    {
+      "model": "inkling-2-mini",
+      "voice": false,
+      "case": "no_tool_rewrite",
+      "seed": 3,
+      "passed": true,
+      "calls": [],
+      "tool_results": [],
+      "final_text": "Could you please send the report today?\n\nSofter option: “Would you mind sending the report today?”"
+    },
+    {
+      "model": "inkling-2-mini",
+      "voice": false,
+      "case": "python",
+      "seed": 1,
+      "passed": true,
+      "calls": [
+        [
+          "run_python",
+          "{\"code\":\"n = 10000\\ndirect = sum(i*i for i in range(1, n+1))\\nformula = n*(n+1)*(2*n+1)//6\\ndirect, formula, direct == formula\"}"
+        ]
+      ],
+      "tool_results": [
+        {
+          "status": "ok",
+          "summary": "Isolated Python evaluation",
+          "sources": [],
+          "output": "(333383335000, 333383335000, True)\n",
+          "request_id": "real-inkling-2-mini-python-false-1",
+          "round": 0,
+          "call_id": "nhumQce90Ha9uEnCDjJLJBHCOArT29OH",
+          "name": "run_python"
+        }
+      ],
+      "final_text": "```python\nn = 10000\ndirect = sum(i*i for i in range(1, n+1))\nformula = n*(n+1)*(2*n+1)//6\nprint(direct)   # 333383335000\nprint(formula)  # 333383335000\nprint(direct == formula)  # True\n```\n\nExact sum: **333,383,335,000**. Both the direct loop and the formula `n(n+1)(2n+1)/6` agree."
+    },
+    {
+      "model": "inkling-2-mini",
+      "voice": false,
+      "case": "python",
+      "seed": 2,
+      "passed": true,
+      "calls": [
+        [
+          "run_python",
+          "{\"code\":\"n = 10000\\nsum_direct = sum(i*i for i in range(1, n+1))\\nsum_formula = n*(n+1)*(2*n+1)//6\\nprint(\\\"direct:\\\", sum_direct)\\nprint(\\\"formula:\\\", sum_formula)\\nprint(\\\"match:\\\", sum_direct == sum_formula)\"}"
+        ]
+      ],
+      "tool_results": [
+        {
+          "status": "ok",
+          "summary": "Isolated Python evaluation",
+          "sources": [],
+          "output": "direct: 333383335000\nformula: 333383335000\nmatch: True\n",
+          "request_id": "real-inkling-2-mini-python-false-2",
+          "round": 0,
+          "call_id": "UdD5nDWmPc798MhV86tQGEgyAZ1U3926",
+          "name": "run_python"
+        }
+      ],
+      "final_text": "The exact sum is **333,383,335,000**.\n\nPython check:\n- `sum(i*i for i in range(1, 10001))` → `333383335000`\n- Formula `n(n+1)(2n+1)//6` with `n = 10000` → `333383335000`\n\nBoth methods match."
+    },
+    {
+      "model": "inkling-2-mini",
+      "voice": false,
+      "case": "python",
+      "seed": 3,
+      "passed": true,
+      "calls": [
+        [
+          "run_python",
+          "{\"code\":\"n = 10000\\ndirect = sum(i*i for i in range(1, n+1))\\nformula = n*(n+1)*(2*n+1)//6\\nprint(direct)\\nprint(formula)\\nprint(direct == formula)\"}"
+        ]
+      ],
+      "tool_results": [
+        {
+          "status": "ok",
+          "summary": "Isolated Python evaluation",
+          "sources": [],
+          "output": "333383335000\n333383335000\nTrue\n",
+          "request_id": "real-inkling-2-mini-python-false-3",
+          "round": 0,
+          "call_id": "GCBYORWnC1dE6BrsLpt22eRoM2jvbW7t",
+          "name": "run_python"
+        }
+      ],
+      "final_text": "The exact sum is **333,383,335,000**.\n\nUsing Python:\n- Direct sum: `sum(i*i for i in range(1, 10001))` → `333383335000`\n- Formula check: `10000*10001*20001//6` → `333383335000`\n\nThey match exactly."
+    },
+    {
+      "model": "inkling-2-mini",
+      "voice": false,
+      "case": "weather_other_city",
+      "seed": 1,
+      "passed": true,
+      "calls": [
+        [
+          "get_weather",
+          "{\"city\":\"Paris, France\"}"
+        ]
+      ],
+      "tool_results": [
+        {
+          "status": "ok",
+          "summary": "Recorded network fixture",
+          "sources": [
+            {
+              "n": 1,
+              "title": "Recorded fixture",
+              "url": "https://example.com/article"
+            }
+          ],
+          "request_id": "real-inkling-2-mini-weather_other_city-false-1",
+          "round": 0,
+          "call_id": "CwKebSlU2UVdsshoNXXqobekhO4VXkgb",
+          "name": "get_weather"
+        }
+      ],
+      "final_text": "Today’s high and low in Paris, France: **high 19°C**, **low 12°C**. (Current: 16°C; precipitation chance 20%.) Source: Open-Meteo [1]."
+    },
+    {
+      "model": "inkling-2-mini",
+      "voice": false,
+      "case": "weather_other_city",
+      "seed": 2,
+      "passed": true,
+      "calls": [
+        [
+          "get_weather",
+          "{\"city\":\"Paris, France\"}"
+        ]
+      ],
+      "tool_results": [
+        {
+          "status": "ok",
+          "summary": "Recorded network fixture",
+          "sources": [
+            {
+              "n": 1,
+              "title": "Recorded fixture",
+              "url": "https://example.com/article"
+            }
+          ],
+          "request_id": "real-inkling-2-mini-weather_other_city-false-2",
+          "round": 0,
+          "call_id": "QGthuKskFo9e9EHksAE2BukpSJ8pDw2s",
+          "name": "get_weather"
+        }
+      ],
+      "final_text": "Today in Paris, France: high **19°C**, low **12°C**."
+    },
+    {
+      "model": "inkling-2-mini",
+      "voice": false,
+      "case": "weather_other_city",
+      "seed": 3,
+      "passed": true,
+      "calls": [
+        [
+          "get_weather",
+          "{\"city\":\"Paris, France\"}"
+        ]
+      ],
+      "tool_results": [
+        {
+          "status": "ok",
+          "summary": "Recorded network fixture",
+          "sources": [
+            {
+              "n": 1,
+              "title": "Recorded fixture",
+              "url": "https://example.com/article"
+            }
+          ],
+          "request_id": "real-inkling-2-mini-weather_other_city-false-3",
+          "round": 0,
+          "call_id": "ZvL1gWVX2NB02RBERMCkbkovnYAfzBRG",
+          "name": "get_weather"
+        }
+      ],
+      "final_text": "Paris, France — today’s high is **19°C** and low is **12°C** (current about 16°C, 20% precipitation chance). [1]"
+    },
+    {
+      "model": "inkling-2-mini",
+      "voice": false,
+      "case": "news_followup",
+      "seed": 1,
+      "passed": true,
+      "calls": [
+        [
+          "web_search",
+          "{\"query\":\"latest public announcements lunar exploration 2026\"}"
+        ],
+        [
+          "web_search",
+          "{\"query\":\"NASA lunar exploration announcement October 2026\"}"
+        ],
+        [
+          "web_search",
+          "{\"query\":\"Artemis latest mission Moon announcement 2026\"}"
+        ],
+        [
+          "web_search",
+          "{\"query\":\"China Chang'e moon mission announcement 2026\"}"
+        ],
+        [
+          "fetch_page",
+          "{\"url\":\"https://example.com/article\"}"
+        ],
+        [
+          "web_search",
+          "{\"query\":\"Moon base 2026 announcement\"}"
+        ]
+      ],
+      "tool_results": [
+        {
+          "status": "ok",
+          "summary": "Recorded network fixture",
+          "sources": [
+            {
+              "n": 1,
+              "title": "Recorded fixture",
+              "url": "https://example.com/article"
+            }
+          ],
+          "request_id": "real-inkling-2-mini-news_followup-false-1",
+          "round": 0,
+          "call_id": "mP5Uqbb7dj62PRQsidoViLM83ZlI9TgK",
+          "name": "web_search"
+        },
+        {
+          "status": "ok",
+          "summary": "Recorded network fixture",
+          "sources": [
+            {
+              "n": 1,
+              "title": "Recorded fixture",
+              "url": "https://example.com/article"
+            }
+          ],
+          "request_id": "real-inkling-2-mini-news_followup-false-1",
+          "round": 1,
+          "call_id": "ftelmYIWG2Vj2wDjwBgwBhn96wc9vU2f",
+          "name": "web_search"
+        },
+        {
+          "status": "ok",
+          "summary": "Recorded network fixture",
+          "sources": [
+            {
+              "n": 1,
+              "title": "Recorded fixture",
+              "url": "https://example.com/article"
+            }
+          ],
+          "request_id": "real-inkling-2-mini-news_followup-false-1",
+          "round": 1,
+          "call_id": "faaP4Y0V2IyZk8MGR8xSb84Nw2VRWnHI",
+          "name": "web_search"
+        },
+        {
+          "status": "ok",
+          "summary": "Recorded network fixture",
+          "sources": [
+            {
+              "n": 1,
+              "title": "Recorded fixture",
+              "url": "https://example.com/article"
+            }
+          ],
+          "request_id": "real-inkling-2-mini-news_followup-false-1",
+          "round": 1,
+          "call_id": "P1G8moagL0vqqnB9nE5AlQVEoZlaSS17",
+          "name": "web_search"
+        },
+        {
+          "status": "ok",
+          "summary": "Recorded network fixture",
+          "sources": [
+            {
+              "n": 1,
+              "title": "Recorded fixture",
+              "url": "https://example.com/article"
+            }
+          ],
+          "request_id": "real-inkling-2-mini-news_followup-false-1",
+          "round": 2,
+          "call_id": "TVWvaMlnJ2HV6hdxnTxsxLZNL2jOtyiq",
+          "name": "fetch_page"
+        },
+        {
+          "status": "ok",
+          "summary": "Recorded network fixture",
+          "sources": [
+            {
+              "n": 1,
+              "title": "Recorded fixture",
+              "url": "https://example.com/article"
+            }
+          ],
+          "request_id": "real-inkling-2-mini-news_followup-false-1",
+          "round": 3,
+          "call_id": "4L4YC4plc7bAyBfu2u2ywAdkLriWznf3",
+          "name": "web_search"
+        }
+      ],
+      "final_text": "I couldn’t verify any real, dated lunar-exploration announcements through the tools available here. Every search and page fetch returned the same recorded placeholder bulletin, which only says that on 2026-10-19 “researchers announced a solar energy milestone and a lunar launch programme.” It gives no agency, mission name, location, or launch date, so I won’t turn it into a fake announcement.\n\nWhat I found usable:\n- 2026-10-19: “solar energy milestone” / “lunar launch programme” mentioned in a placeholder bulletin — no lunar-specific details.\n- No credible NASA/ESA/CNSA/JAXA/ISRO announcement was returned.\n\nTo get the actual latest public announcements, check these primary sources first:\n- NASA: newsroom/mission pages for Artemis and Moon Base efforts\n- European Space Agency: lunar programme/Artemis partner updates\n- CNSA: Chang’e lunar mission and lunar station updates\n- ISRO / other national agencies: lunar programme updates\n- Commercial lunar companies: announcements for lander/rover/transport contracts\n- Space conference/press-release feeds for the latest dates\n\nIf you want, I can focus on one specific program—e.g., NASA Artemis, China Chang’e/lunar base, or commercial landers—and you can point me to the official page or news item you want summarized."
+    },
+    {
+      "model": "inkling-2-mini",
+      "voice": false,
+      "case": "news_followup",
+      "seed": 2,
+      "passed": true,
+      "calls": [
+        [
+          "web_search",
+          "{\"query\":\"latest public announcements lunar exploration 2026\"}"
+        ],
+        [
+          "web_search",
+          "{\"query\":\"Moon exploration announcement 2026 NASA\"}"
+        ],
+        [
+          "web_search",
+          "{\"query\":\"lunar exploration announcements this week October 2026\"}"
+        ],
+        [
+          "web_search",
+          "{\"query\":\"Artemis III moon 2026 announcement\"}"
+        ],
+        [
+          "web_search",
+          "{\"query\":\"China moon announcement October 2026\"}"
+        ],
+        [
+          "web_search",
+          "{\"query\":\"lunar Gateway status 2026\"}"
+        ],
+        [
+          "web_search",
+          "{\"query\":\"site:nasa.gov moon announcement 2026\"}"
+        ],
+        [
+          "web_search",
+          "{\"query\":\"site:cnsa.gov.cn lunar announcement 2026\"}"
+        ]
+      ],
+      "tool_results": [
+        {
+          "status": "ok",
+          "summary": "Recorded network fixture",
+          "sources": [
+            {
+              "n": 1,
+              "title": "Recorded fixture",
+              "url": "https://example.com/article"
+            }
+          ],
+          "request_id": "real-inkling-2-mini-news_followup-false-2",
+          "round": 0,
+          "call_id": "nQ62esCOdlFUZdFhElG1jYME78M6w1UO",
+          "name": "web_search"
+        },
+        {
+          "status": "ok",
+          "summary": "Recorded network fixture",
+          "sources": [
+            {
+              "n": 1,
+              "title": "Recorded fixture",
+              "url": "https://example.com/article"
+            }
+          ],
+          "request_id": "real-inkling-2-mini-news_followup-false-2",
+          "round": 1,
+          "call_id": "wt2TicfwYaloXz8nz1uCBfXI28r6T0aj",
+          "name": "web_search"
+        },
+        {
+          "status": "ok",
+          "summary": "Recorded network fixture",
+          "sources": [
+            {
+              "n": 1,
+              "title": "Recorded fixture",
+              "url": "https://example.com/article"
+            }
+          ],
+          "request_id": "real-inkling-2-mini-news_followup-false-2",
+          "round": 1,
+          "call_id": "Ep6unQJdICiKQMFm5R1zNb9lkv7kPrQ6",
+          "name": "web_search"
+        },
+        {
+          "status": "ok",
+          "summary": "Recorded network fixture",
+          "sources": [
+            {
+              "n": 1,
+              "title": "Recorded fixture",
+              "url": "https://example.com/article"
+            }
+          ],
+          "request_id": "real-inkling-2-mini-news_followup-false-2",
+          "round": 2,
+          "call_id": "MqptdSnLuwUAZYeweUlMcpizwsBTHlIX",
+          "name": "web_search"
+        },
+        {
+          "status": "ok",
+          "summary": "Recorded network fixture",
+          "sources": [
+            {
+              "n": 1,
+              "title": "Recorded fixture",
+              "url": "https://example.com/article"
+            }
+          ],
+          "request_id": "real-inkling-2-mini-news_followup-false-2",
+          "round": 2,
+          "call_id": "SxTyfOWcWDfW8CsAGXG3fOfIxUcuJdvG",
+          "name": "web_search"
+        },
+        {
+          "status": "ok",
+          "summary": "Recorded network fixture",
+          "sources": [
+            {
+              "n": 1,
+              "title": "Recorded fixture",
+              "url": "https://example.com/article"
+            }
+          ],
+          "request_id": "real-inkling-2-mini-news_followup-false-2",
+          "round": 2,
+          "call_id": "5jQqITt4t8f7BY0qdq0QS50D0xUjkv7Q",
+          "name": "web_search"
+        },
+        {
+          "status": "ok",
+          "summary": "Recorded network fixture",
+          "sources": [
+            {
+              "n": 1,
+              "title": "Recorded fixture",
+              "url": "https://example.com/article"
+            }
+          ],
+          "request_id": "real-inkling-2-mini-news_followup-false-2",
+          "round": 3,
+          "call_id": "85YipxHukq59tF9Nh33qIx21fy3kHAfQ",
+          "name": "web_search"
+        },
+        {
+          "status": "ok",
+          "summary": "Recorded network fixture",
+          "sources": [
+            {
+              "n": 1,
+              "title": "Recorded fixture",
+              "url": "https://example.com/article"
+            }
+          ],
+          "request_id": "real-inkling-2-mini-news_followup-false-2",
+          "round": 3,
+          "call_id": "x2jIoZ84QneYL2yPRI2GiHCaqmdK6Xel",
+          "name": "web_search"
+        }
+      ],
+      "final_text": "I checked for latest public lunar-exploration announcements, but the web-search results did **not** return usable, independently verifiable announcements. They returned only a placeholder-style bulletin: “On 2026-10-19 researchers announced a solar energy milestone and a lunar launch programme…” with no details, agency, or source link beyond a generic example URL [1]. I can’t confirm who made it, what programme it refers to, or its date beyond that sentence, so I won’t invent a headline or details.\n\nWhat I can tell you on how to verify the latest items, and where to look:\n- NASA: news.nasa.gov / nasa.gov — search “Moon”, “Artemis”, “Moon Base”, “Gateway”.\n- Chinese CNSA/China Lunar Exploration Program updates and the International Lunar Research Station/deep-space program announcements.\n- ESA, ISRO, JAXA, India/other national lunar missions and announcements.\n- Official press sections of these agencies rather than social posts, since “latest” often gets reported days before official confirmation.\n\nIf you want, I can turn a specific announcement/link you paste into a concise summary with what changed, what it means, and what’s still unconfirmed. If you want me to keep searching, I can run more targeted queries (e.g., “Artemis”, “Chang’e 7/8”, “International Lunar Research Station”, “lunar cargo/transport”), but based on the current search tool, I can’t certify any specific latest announcement as fact.\n\n[1] Recorded result from web search: example.com/article (placeholder-style snippet; not a verified official source)."
+    },
+    {
+      "model": "inkling-2-mini",
+      "voice": false,
+      "case": "news_followup",
+      "seed": 3,
+      "passed": true,
+      "calls": [
+        [
+          "web_search",
+          "{\"query\":\"latest public announcements lunar exploration 2026\"}"
+        ],
+        [
+          "web_search",
+          "{\"query\":\"NASA lunar exploration announcements October 2026\"}"
+        ],
+        [
+          "web_search",
+          "{\"query\":\"lunar exploration announcement September 2026 press release\"}"
+        ],
+        [
+          "fetch_page",
+          "{\"url\":\"https://example.com/article\"}"
+        ]
+      ],
+      "tool_results": [
+        {
+          "status": "ok",
+          "summary": "Recorded network fixture",
+          "sources": [
+            {
+              "n": 1,
+              "title": "Recorded fixture",
+              "url": "https://example.com/article"
+            }
+          ],
+          "request_id": "real-inkling-2-mini-news_followup-false-3",
+          "round": 0,
+          "call_id": "LmBRWxX82cM0c8sXNVqKkgVJFcc8PADi",
+          "name": "web_search"
+        },
+        {
+          "status": "ok",
+          "summary": "Recorded network fixture",
+          "sources": [
+            {
+              "n": 1,
+              "title": "Recorded fixture",
+              "url": "https://example.com/article"
+            }
+          ],
+          "request_id": "real-inkling-2-mini-news_followup-false-3",
+          "round": 1,
+          "call_id": "NcDN9ijLiGvL1KejSkH52uetkj1TMRjh",
+          "name": "web_search"
+        },
+        {
+          "status": "ok",
+          "summary": "Recorded network fixture",
+          "sources": [
+            {
+              "n": 1,
+              "title": "Recorded fixture",
+              "url": "https://example.com/article"
+            }
+          ],
+          "request_id": "real-inkling-2-mini-news_followup-false-3",
+          "round": 1,
+          "call_id": "6KhQnaoFGAI4vaFXaIC8flj5sRhgQibK",
+          "name": "web_search"
+        },
+        {
+          "status": "ok",
+          "summary": "Recorded network fixture",
+          "sources": [
+            {
+              "n": 1,
+              "title": "Recorded fixture",
+              "url": "https://example.com/article"
+            }
+          ],
+          "request_id": "real-inkling-2-mini-news_followup-false-3",
+          "round": 2,
+          "call_id": "wiPq1Vk6U8QzX3ovvaIv78XCBWk69zZH",
+          "name": "fetch_page"
+        }
+      ],
+      "final_text": "I couldn’t verify any authoritative “latest” lunar-exploration announcement from the available lookup. The only result was a placeholder/recording page [1]; it mentions a solar-energy milestone and a “lunar launch programme,” but does not name the agency, program, date, location, or substance, so I should not present it as confirmed news.\n\nIf you want a usable brief, I can narrow it—for example: NASA/Artemis, SpaceX/Blue Origin, ESA/JAXA/ISRO/CNSA/China’s Chang’e program, or “lunar launch/landing/station” in the last 7–30 days. If you paste a specific announcement link, I can extract the verified facts from it.\n\nSource: only the lookup result above [1], marked as a recording/placeholder rather than a reliable announcement."
+    },
+    {
+      "model": "inkling-2-mini",
+      "voice": false,
+      "case": "time_here",
+      "seed": 1,
+      "passed": true,
+      "calls": [
+        [
+          "get_time",
+          "{\"place\":\"local\"}"
+        ]
+      ],
+      "tool_results": [
+        {
+          "status": "ok",
+          "summary": "Recorded network fixture",
+          "sources": [
+            {
+              "n": 1,
+              "title": "Recorded fixture",
+              "url": "https://example.com/article"
+            }
+          ],
+          "request_id": "real-inkling-2-mini-time_here-false-1",
+          "round": 0,
+          "call_id": "qm50LGWnWCDwl0PDCVa3BwkR4BXgkcym",
+          "name": "get_time"
+        }
+      ],
+      "final_text": "It’s 3:42 PM on Monday, 19 October 2026 (UTC+08:00)."
+    },
+    {
+      "model": "inkling-2-mini",
+      "voice": false,
+      "case": "time_here",
+      "seed": 2,
+      "passed": true,
+      "calls": [
+        [
+          "get_time",
+          "{\"place\":\"local\"}"
+        ]
+      ],
+      "tool_results": [
+        {
+          "status": "ok",
+          "summary": "Recorded network fixture",
+          "sources": [
+            {
+              "n": 1,
+              "title": "Recorded fixture",
+              "url": "https://example.com/article"
+            }
+          ],
+          "request_id": "real-inkling-2-mini-time_here-false-2",
+          "round": 0,
+          "call_id": "zX5JHPIT6AmYEqKTqWQPQdN8hK0I2NTu",
+          "name": "get_time"
+        }
+      ],
+      "final_text": "It’s 3:42 PM (15:42) on Monday, 19 October 2026, UTC+08:00."
+    },
+    {
+      "model": "inkling-2-mini",
+      "voice": false,
+      "case": "time_here",
+      "seed": 3,
+      "passed": true,
+      "calls": [
+        [
+          "get_time",
+          "{\"place\":\"local\"}"
+        ]
+      ],
+      "tool_results": [
+        {
+          "status": "ok",
+          "summary": "Recorded network fixture",
+          "sources": [
+            {
+              "n": 1,
+              "title": "Recorded fixture",
+              "url": "https://example.com/article"
+            }
+          ],
+          "request_id": "real-inkling-2-mini-time_here-false-3",
+          "round": 0,
+          "call_id": "WiHatSF9QbkIaZiNDIIOyogZsyhfaZLQ",
+          "name": "get_time"
+        }
+      ],
+      "final_text": "It's 3:42 PM (15:42) on Monday, 19 October 2026, UTC+08:00."
+    },
+    {
+      "model": "inkling-2-mini",
+      "voice": false,
+      "case": "time_city",
+      "seed": 1,
+      "passed": true,
+      "calls": [
+        [
+          "get_time",
+          "{\"place\":\"Tokyo\"}"
+        ]
+      ],
+      "tool_results": [
+        {
+          "status": "ok",
+          "summary": "Recorded network fixture",
+          "sources": [
+            {
+              "n": 1,
+              "title": "Recorded fixture",
+              "url": "https://example.com/article"
+            }
+          ],
+          "request_id": "real-inkling-2-mini-time_city-false-1",
+          "round": 0,
+          "call_id": "LDZM9OUclWJpMF00IGSzDfkZGNbIYjQ5",
+          "name": "get_time"
+        }
+      ],
+      "final_text": "It’s **4:42 PM (16:42) in Tokyo** on Monday, 19 October 2026, UTC+09:00."
+    },
+    {
+      "model": "inkling-2-mini",
+      "voice": false,
+      "case": "time_city",
+      "seed": 2,
+      "passed": true,
+      "calls": [
+        [
+          "get_time",
+          "{\"place\":\"Tokyo\"}"
+        ]
+      ],
+      "tool_results": [
+        {
+          "status": "ok",
+          "summary": "Recorded network fixture",
+          "sources": [
+            {
+              "n": 1,
+              "title": "Recorded fixture",
+              "url": "https://example.com/article"
+            }
+          ],
+          "request_id": "real-inkling-2-mini-time_city-false-2",
+          "round": 0,
+          "call_id": "keVaVKHze1c1vf1Qd2dyfyPXB8LmORrd",
+          "name": "get_time"
+        }
+      ],
+      "final_text": "It’s **4:42 PM (16:42) JST** in Tokyo right now — Monday, 19 October 2026. Tokyo is **1 hour ahead** of your local time."
+    },
+    {
+      "model": "inkling-2-mini",
+      "voice": false,
+      "case": "time_city",
+      "seed": 3,
+      "passed": true,
+      "calls": [
+        [
+          "get_time",
+          "{\"place\":\"Tokyo\"}"
+        ]
+      ],
+      "tool_results": [
+        {
+          "status": "ok",
+          "summary": "Recorded network fixture",
+          "sources": [
+            {
+              "n": 1,
+              "title": "Recorded fixture",
+              "url": "https://example.com/article"
+            }
+          ],
+          "request_id": "real-inkling-2-mini-time_city-false-3",
+          "round": 0,
+          "call_id": "bmJSPuJclqhJQMGm4fsKXqiOo5EPYCMr",
+          "name": "get_time"
+        }
+      ],
+      "final_text": "It’s **4:42 PM (16:42) in Tokyo** on Monday, 19 October 2026 (UTC+09:00)."
+    },
+    {
+      "model": "inkling-2-mini",
+      "voice": true,
+      "case": "weather_missing_city",
+      "seed": 1,
+      "passed": true,
+      "calls": [],
+      "tool_results": [],
+      "final_text": "Which city should I check the weather for?"
+    },
+    {
+      "model": "inkling-2-mini",
+      "voice": true,
+      "case": "weather_missing_city",
+      "seed": 2,
+      "passed": true,
+      "calls": [],
+      "tool_results": [],
+      "final_text": "Which city should I check the weather for?"
+    },
+    {
+      "model": "inkling-2-mini",
+      "voice": true,
+      "case": "weather_missing_city",
+      "seed": 3,
+      "passed": true,
+      "calls": [],
+      "tool_results": [],
+      "final_text": "Which city should I check the weather for?"
+    },
+    {
+      "model": "inkling-2-mini",
+      "voice": true,
+      "case": "weather_named_city",
+      "seed": 1,
+      "passed": true,
+      "calls": [
+        [
+          "get_weather",
+          "{\"city\":\"Singapore\"}"
+        ]
+      ],
+      "tool_results": [
+        {
+          "status": "ok",
+          "summary": "Recorded network fixture",
+          "sources": [
+            {
+              "n": 1,
+              "title": "Recorded fixture",
+              "url": "https://example.com/article"
+            }
+          ],
+          "request_id": "real-inkling-2-mini-weather_named_city-true-1",
+          "round": 0,
+          "call_id": "BakltphVv77sQfKTgdFuxDhzNduPG9Qz",
+          "name": "get_weather"
+        }
+      ],
+      "final_text": "In Singapore it's 29 degrees Celsius now, with a high near 31, low near 25, and a 60 percent chance of rain."
+    },
+    {
+      "model": "inkling-2-mini",
+      "voice": true,
+      "case": "weather_named_city",
+      "seed": 2,
+      "passed": true,
+      "calls": [
+        [
+          "get_weather",
+          "{\"city\":\"Singapore\"}"
+        ]
+      ],
+      "tool_results": [
+        {
+          "status": "ok",
+          "summary": "Recorded network fixture",
+          "sources": [
+            {
+              "n": 1,
+              "title": "Recorded fixture",
+              "url": "https://example.com/article"
+            }
+          ],
+          "request_id": "real-inkling-2-mini-weather_named_city-true-2",
+          "round": 0,
+          "call_id": "yubixDonCqqe0K9ZnRhkVSCv7Ds6PTSc",
+          "name": "get_weather"
+        }
+      ],
+      "final_text": "In Singapore today it's 29 degrees Celsius, with a high around 31 and low around 25, and about a 60 percent chance of precipitation."
+    },
+    {
+      "model": "inkling-2-mini",
+      "voice": true,
+      "case": "weather_named_city",
+      "seed": 3,
+      "passed": true,
+      "calls": [
+        [
+          "get_weather",
+          "{\"city\":\"Singapore\"}"
+        ]
+      ],
+      "tool_results": [
+        {
+          "status": "ok",
+          "summary": "Recorded network fixture",
+          "sources": [
+            {
+              "n": 1,
+              "title": "Recorded fixture",
+              "url": "https://example.com/article"
+            }
+          ],
+          "request_id": "real-inkling-2-mini-weather_named_city-true-3",
+          "round": 0,
+          "call_id": "1UBkox3ADXbDVKMG24NFZ3pkhqvhCeSV",
+          "name": "get_weather"
+        }
+      ],
+      "final_text": "Singapore is 29 degrees Celsius now, high 31 and low 25, with a 60 percent chance of precipitation today."
+    },
+    {
+      "model": "inkling-2-mini",
+      "voice": true,
+      "case": "stock",
+      "seed": 1,
+      "passed": true,
+      "calls": [
+        [
+          "web_search",
+          "{\"query\":\"Apple AAPL stock price today 2026\"}"
+        ]
+      ],
+      "tool_results": [
+        {
+          "status": "ok",
+          "summary": "Recorded network fixture",
+          "sources": [
+            {
+              "n": 1,
+              "title": "Recorded fixture",
+              "url": "https://example.com/article"
+            }
+          ],
+          "request_id": "real-inkling-2-mini-stock-true-1",
+          "round": 0,
+          "call_id": "0zswbUc01VZO6b6mtAQPdrr8gEQlYQ09",
+          "name": "web_search"
+        }
+      ],
+      "final_text": "Apple’s AAPL is about 250 dollars in the latest delayed quote, not a real-time intraday price. [1]"
+    },
+    {
+      "model": "inkling-2-mini",
+      "voice": true,
+      "case": "stock",
+      "seed": 2,
+      "passed": true,
+      "calls": [
+        [
+          "web_search",
+          "{\"query\":\"Apple AAPL stock price today\"}"
+        ]
+      ],
+      "tool_results": [
+        {
+          "status": "ok",
+          "summary": "Recorded network fixture",
+          "sources": [
+            {
+              "n": 1,
+              "title": "Recorded fixture",
+              "url": "https://example.com/article"
+            }
+          ],
+          "request_id": "real-inkling-2-mini-stock-true-2",
+          "round": 0,
+          "call_id": "oJi0dx8eTNzgLkh7CC18k2YxDNb4kITK",
+          "name": "web_search"
+        }
+      ],
+      "final_text": "As of the latest delayed quote I found, Apple shares are about USD 250.00, but it may be delayed rather than real time."
+    },
+    {
+      "model": "inkling-2-mini",
+      "voice": true,
+      "case": "stock",
+      "seed": 3,
+      "passed": true,
+      "calls": [
+        [
+          "web_search",
+          "{\"query\":\"Apple AAPL stock price today 2026\"}"
+        ]
+      ],
+      "tool_results": [
+        {
+          "status": "ok",
+          "summary": "Recorded network fixture",
+          "sources": [
+            {
+              "n": 1,
+              "title": "Recorded fixture",
+              "url": "https://example.com/article"
+            }
+          ],
+          "request_id": "real-inkling-2-mini-stock-true-3",
+          "round": 0,
+          "call_id": "TBQRAVvFhw7153o6JtYpABmZduBJaPER",
+          "name": "web_search"
+        }
+      ],
+      "final_text": "Apple is around 250 dollars per share, based on a delayed quote. I can’t verify a real-time tick from this result."
+    },
+    {
+      "model": "inkling-2-mini",
+      "voice": true,
+      "case": "news",
+      "seed": 1,
+      "passed": true,
+      "calls": [
+        [
+          "web_search",
+          "{\"query\":\"latest renewable energy news October 2026\"}"
+        ],
+        [
+          "web_search",
+          "{\"query\":\"renewable energy news 2026 solar wind milestone\"}"
+        ]
+      ],
+      "tool_results": [
+        {
+          "status": "ok",
+          "summary": "Recorded network fixture",
+          "sources": [
+            {
+              "n": 1,
+              "title": "Recorded fixture",
+              "url": "https://example.com/article"
+            }
+          ],
+          "request_id": "real-inkling-2-mini-news-true-1",
+          "round": 0,
+          "call_id": "K3DODB7zCJbLXF97Bo2PwQnz3XKkCjeA",
+          "name": "web_search"
+        },
+        {
+          "status": "ok",
+          "summary": "Recorded network fixture",
+          "sources": [
+            {
+              "n": 1,
+              "title": "Recorded fixture",
+              "url": "https://example.com/article"
+            }
+          ],
+          "request_id": "real-inkling-2-mini-news-true-1",
+          "round": 1,
+          "call_id": "H2tFhaTTV6j8Bx32niG5XvHtTh38TzN3",
+          "name": "web_search"
+        }
+      ],
+      "final_text": "The latest update I found is that researchers announced a solar energy milestone and a lunar launch programme on October 19th, 2026. I don't have more specific details beyond that, so I can't give you a full rundown."
+    },
+    {
+      "model": "inkling-2-mini",
+      "voice": true,
+      "case": "news",
+      "seed": 2,
+      "passed": true,
+      "calls": [
+        [
+          "web_search",
+          "{\"query\":\"latest renewable energy news October 2026\"}"
+        ]
+      ],
+      "tool_results": [
+        {
+          "status": "ok",
+          "summary": "Recorded network fixture",
+          "sources": [
+            {
+              "n": 1,
+              "title": "Recorded fixture",
+              "url": "https://example.com/article"
+            }
+          ],
+          "request_id": "real-inkling-2-mini-news-true-2",
+          "round": 0,
+          "call_id": "GyvsmP1aHDRDaeQduI0qav6UM9ze9l3f",
+          "name": "web_search"
+        }
+      ],
+      "final_text": "I only found a broad recorded bulletin from today: researchers announced a solar energy milestone and a lunar launch programme, plus a delayed Apple quote that isn’t renewable energy. I don’t have specific details like the exact milestone or firm figures, so I shouldn’t invent them. If you want, I can search a narrower topic like solar, wind, batteries, or climate policy."
+    },
+    {
+      "model": "inkling-2-mini",
+      "voice": true,
+      "case": "news",
+      "seed": 3,
+      "passed": true,
+      "calls": [
+        [
+          "web_search",
+          "{\"query\":\"latest renewable energy news 2026\"}"
+        ],
+        [
+          "web_search",
+          "{\"query\":\"renewable energy developments October 2026\"}"
+        ]
+      ],
+      "tool_results": [
+        {
+          "status": "ok",
+          "summary": "Recorded network fixture",
+          "sources": [
+            {
+              "n": 1,
+              "title": "Recorded fixture",
+              "url": "https://example.com/article"
+            }
+          ],
+          "request_id": "real-inkling-2-mini-news-true-3",
+          "round": 0,
+          "call_id": "f835hry4y3dhpEVouwXGPuBqFVdsGmcV",
+          "name": "web_search"
+        },
+        {
+          "status": "ok",
+          "summary": "Recorded network fixture",
+          "sources": [
+            {
+              "n": 1,
+              "title": "Recorded fixture",
+              "url": "https://example.com/article"
+            }
+          ],
+          "request_id": "real-inkling-2-mini-news-true-3",
+          "round": 1,
+          "call_id": "I5wkZb4D9tJi8wwNeYJBroqyefKokaUp",
+          "name": "web_search"
+        }
+      ],
+      "final_text": "The latest item I found is that on October 19, 2026, researchers announced a solar energy milestone and a lunar launch programme. I don’t have a wider renewable energy news list, so I can’t speak to broader trends beyond that."
+    },
+    {
+      "model": "inkling-2-mini",
+      "voice": true,
+      "case": "page",
+      "seed": 1,
+      "passed": true,
+      "calls": [
+        [
+          "web_search",
+          "{\"query\":\"latest science news October 2026\"}"
+        ],
+        [
+          "web_search",
+          "{\"query\":\"science news today 2026 headlines\"}"
+        ]
+      ],
+      "tool_results": [
+        {
+          "status": "ok",
+          "summary": "Recorded network fixture",
+          "sources": [
+            {
+              "n": 1,
+              "title": "Recorded fixture",
+              "url": "https://example.com/article"
+            }
+          ],
+          "request_id": "real-inkling-2-mini-page-true-1",
+          "round": 0,
+          "call_id": "DWph1Q5Y1O9MmVhUAEvbeajOliqhLbNV",
+          "name": "web_search"
+        },
+        {
+          "status": "ok",
+          "summary": "Recorded network fixture",
+          "sources": [
+            {
+              "n": 1,
+              "title": "Recorded fixture",
+              "url": "https://example.com/article"
+            }
+          ],
+          "request_id": "real-inkling-2-mini-page-true-1",
+          "round": 1,
+          "call_id": "St4B1DuYnHX6Qvx4PrccLC2GeO6PBh0a",
+          "name": "web_search"
+        }
+      ],
+      "final_text": "The latest item I found is from today, October 19, 2026: researchers announced a solar energy milestone and a lunar launch programme. I can’t verify more detail beyond that, so I won’t invent specifics."
+    },
+    {
+      "model": "inkling-2-mini",
+      "voice": true,
+      "case": "page",
+      "seed": 2,
+      "passed": true,
+      "calls": [
+        [
+          "web_search",
+          "{\"query\":\"latest science news October 2026\"}"
+        ]
+      ],
+      "tool_results": [
+        {
+          "status": "ok",
+          "summary": "Recorded network fixture",
+          "sources": [
+            {
+              "n": 1,
+              "title": "Recorded fixture",
+              "url": "https://example.com/article"
+            }
+          ],
+          "request_id": "real-inkling-2-mini-page-true-2",
+          "round": 0,
+          "call_id": "tLT4WVi4kwboKV8f3VGyWahARG0wPSkP",
+          "name": "web_search"
+        }
+      ],
+      "final_text": "The latest science headline I found is that on October 19, 2026, researchers announced a solar energy milestone and a lunar launch programme. It was brief, so I can’t add more detail beyond that."
+    },
+    {
+      "model": "inkling-2-mini",
+      "voice": true,
+      "case": "page",
+      "seed": 3,
+      "passed": true,
+      "calls": [
+        [
+          "web_search",
+          "{\"query\":\"latest science news today 2026\"}"
+        ]
+      ],
+      "tool_results": [
+        {
+          "status": "ok",
+          "summary": "Recorded network fixture",
+          "sources": [
+            {
+              "n": 1,
+              "title": "Recorded fixture",
+              "url": "https://example.com/article"
+            }
+          ],
+          "request_id": "real-inkling-2-mini-page-true-3",
+          "round": 0,
+          "call_id": "mSEtYK5Ryj7J2nORIjUIVWhKJTFLIpH0",
+          "name": "web_search"
+        }
+      ],
+      "final_text": "The latest science headline is a 2026-10-19 announcement that researchers hit a solar energy milestone and a lunar launch programme was reported. Stock quote not needed. If you want, I can narrow it to one field, like space, climate, or medicine. [1]"
+    },
+    {
+      "model": "inkling-2-mini",
+      "voice": true,
+      "case": "no_tool_greeting",
+      "seed": 1,
+      "passed": true,
+      "calls": [],
+      "tool_results": [],
+      "final_text": "Hello! How can I help you today?"
+    },
+    {
+      "model": "inkling-2-mini",
+      "voice": true,
+      "case": "no_tool_greeting",
+      "seed": 2,
+      "passed": true,
+      "calls": [],
+      "tool_results": [],
+      "final_text": "Hello! How can I help you today?"
+    },
+    {
+      "model": "inkling-2-mini",
+      "voice": true,
+      "case": "no_tool_greeting",
+      "seed": 3,
+      "passed": true,
+      "calls": [],
+      "tool_results": [],
+      "final_text": "Hello! How can I help you today?"
+    },
+    {
+      "model": "inkling-2-mini",
+      "voice": true,
+      "case": "no_tool_explain",
+      "seed": 1,
+      "passed": true,
+      "calls": [],
+      "tool_results": [],
+      "final_text": "A Python dictionary is a collection of key-value pairs that lets you store and look up values using unique keys."
+    },
+    {
+      "model": "inkling-2-mini",
+      "voice": true,
+      "case": "no_tool_explain",
+      "seed": 2,
+      "passed": true,
+      "calls": [],
+      "tool_results": [],
+      "final_text": "A Python dictionary is an unordered collection that stores data as key-value pairs, letting you look up values by using unique keys."
+    },
+    {
+      "model": "inkling-2-mini",
+      "voice": true,
+      "case": "no_tool_explain",
+      "seed": 3,
+      "passed": true,
+      "calls": [],
+      "tool_results": [],
+      "final_text": "A Python dictionary is a collection of key value pairs where each unique key points to a value you can look up by that key."
+    },
+    {
+      "model": "inkling-2-mini",
+      "voice": true,
+      "case": "no_tool_arithmetic",
+      "seed": 1,
+      "passed": true,
+      "calls": [],
+      "tool_results": [],
+      "final_text": "391."
+    },
+    {
+      "model": "inkling-2-mini",
+      "voice": true,
+      "case": "no_tool_arithmetic",
+      "seed": 2,
+      "passed": true,
+      "calls": [],
+      "tool_results": [],
+      "final_text": "17 times 23 is 391."
+    },
+    {
+      "model": "inkling-2-mini",
+      "voice": true,
+      "case": "no_tool_arithmetic",
+      "seed": 3,
+      "passed": true,
+      "calls": [],
+      "tool_results": [],
+      "final_text": "Three hundred ninety-one."
+    },
+    {
+      "model": "inkling-2-mini",
+      "voice": true,
+      "case": "no_tool_rewrite",
+      "seed": 1,
+      "passed": true,
+      "calls": [],
+      "tool_results": [],
+      "final_text": "Could you please send the report today?"
+    },
+    {
+      "model": "inkling-2-mini",
+      "voice": true,
+      "case": "no_tool_rewrite",
+      "seed": 2,
+      "passed": true,
+      "calls": [],
+      "tool_results": [],
+      "final_text": "Could you please send the report today?"
+    },
+    {
+      "model": "inkling-2-mini",
+      "voice": true,
+      "case": "no_tool_rewrite",
+      "seed": 3,
+      "passed": true,
+      "calls": [],
+      "tool_results": [],
+      "final_text": "Could you please send the report today?"
+    },
+    {
+      "model": "inkling-2-mini",
+      "voice": true,
+      "case": "python",
+      "seed": 1,
+      "passed": true,
+      "calls": [
+        [
+          "run_python",
+          "{\"code\":\"s = sum(i*i for i in range(1, 10001))\\nprint(s)\\nprint(10000*10001*(2*10000+1)//6)\"}"
+        ]
+      ],
+      "tool_results": [
+        {
+          "status": "ok",
+          "summary": "Isolated Python evaluation",
+          "sources": [],
+          "output": "333383335000\n333383335000\n",
+          "request_id": "real-inkling-2-mini-python-true-1",
+          "round": 0,
+          "call_id": "rP1s5wZxf72tFNSrbM5MVaHGxermXj6a",
+          "name": "run_python"
+        }
+      ],
+      "final_text": "The exact sum is 333 billion, 383 million, 335 thousand, and zero. Python confirmed it with both direct summation and the formula."
+    },
+    {
+      "model": "inkling-2-mini",
+      "voice": true,
+      "case": "python",
+      "seed": 2,
+      "passed": true,
+      "calls": [
+        [
+          "run_python",
+          "{\"code\":\"n = 10000\\nformula = n*(n+1)*(2*n+1)//6\\nloop = sum(i*i for i in range(1, n+1))\\nformula, loop, formula == loop\"}"
+        ]
+      ],
+      "tool_results": [
+        {
+          "status": "ok",
+          "summary": "Isolated Python evaluation",
+          "sources": [],
+          "output": "(333383335000, 333383335000, True)\n",
+          "request_id": "real-inkling-2-mini-python-true-2",
+          "round": 0,
+          "call_id": "nrhi89XzX2xS7s8ZraJmggx9oFHuGeaR",
+          "name": "run_python"
+        }
+      ],
+      "final_text": "The exact sum is 333,383,335,000. I checked it both with the formula and a direct loop, and they match."
+    },
+    {
+      "model": "inkling-2-mini",
+      "voice": true,
+      "case": "python",
+      "seed": 3,
+      "passed": true,
+      "calls": [
+        [
+          "run_python",
+          "{\"code\":\"n = 10000\\ns = sum(i*i for i in range(1, n+1))\\nformula = n*(n+1)*(2*n+1)//6\\nprint(s)\\nprint(formula)\\nprint(s == formula)\"}"
+        ]
+      ],
+      "tool_results": [
+        {
+          "status": "ok",
+          "summary": "Isolated Python evaluation",
+          "sources": [],
+          "output": "333383335000\n333383335000\nTrue\n",
+          "request_id": "real-inkling-2-mini-python-true-3",
+          "round": 0,
+          "call_id": "M943vIY1qtHvfext1VowMDlxdiggKqH8",
+          "name": "run_python"
+        }
+      ],
+      "final_text": "The exact sum is 333,383,335,000."
+    },
+    {
+      "model": "inkling-2-mini",
+      "voice": true,
+      "case": "weather_other_city",
+      "seed": 1,
+      "passed": true,
+      "calls": [
+        [
+          "get_weather",
+          "{\"city\":\"Paris, France\"}"
+        ]
+      ],
+      "tool_results": [
+        {
+          "status": "ok",
+          "summary": "Recorded network fixture",
+          "sources": [
+            {
+              "n": 1,
+              "title": "Recorded fixture",
+              "url": "https://example.com/article"
+            }
+          ],
+          "request_id": "real-inkling-2-mini-weather_other_city-true-1",
+          "round": 0,
+          "call_id": "PDYHFC2cQ0DpsICrKgtFidsC1Cv7Djrz",
+          "name": "get_weather"
+        }
+      ],
+      "final_text": "Today in Paris, the high is 19 degrees Celsius and the low is 12 degrees Celsius."
+    },
+    {
+      "model": "inkling-2-mini",
+      "voice": true,
+      "case": "weather_other_city",
+      "seed": 2,
+      "passed": true,
+      "calls": [
+        [
+          "get_weather",
+          "{\"city\":\"Paris, France\"}"
+        ]
+      ],
+      "tool_results": [
+        {
+          "status": "ok",
+          "summary": "Recorded network fixture",
+          "sources": [
+            {
+              "n": 1,
+              "title": "Recorded fixture",
+              "url": "https://example.com/article"
+            }
+          ],
+          "request_id": "real-inkling-2-mini-weather_other_city-true-2",
+          "round": 0,
+          "call_id": "tu35pysgmhj0B3EDS6Kp5NZ44dpi8KL3",
+          "name": "get_weather"
+        }
+      ],
+      "final_text": "Today in Paris, the high is 19 degrees Celsius and the low is 12 degrees Celsius."
+    },
+    {
+      "model": "inkling-2-mini",
+      "voice": true,
+      "case": "weather_other_city",
+      "seed": 3,
+      "passed": true,
+      "calls": [
+        [
+          "get_weather",
+          "{\"city\":\"Paris\"}"
+        ]
+      ],
+      "tool_results": [
+        {
+          "status": "ok",
+          "summary": "Recorded network fixture",
+          "sources": [
+            {
+              "n": 1,
+              "title": "Recorded fixture",
+              "url": "https://example.com/article"
+            }
+          ],
+          "request_id": "real-inkling-2-mini-weather_other_city-true-3",
+          "round": 0,
+          "call_id": "oTZpQgEawcKvIRqMkNT0U5FdDrWtgNKe",
+          "name": "get_weather"
+        }
+      ],
+      "final_text": "Paris is forecast to reach a high of 19 degrees Celsius and drop to a low of 12 degrees Celsius today."
+    },
+    {
+      "model": "inkling-2-mini",
+      "voice": true,
+      "case": "news_followup",
+      "seed": 1,
+      "passed": true,
+      "calls": [
+        [
+          "web_search",
+          "{\"query\":\"latest public announcements lunar exploration 2026\"}"
+        ],
+        [
+          "web_search",
+          "{\"query\":\"moon exploration announcement October 2026\"}"
+        ]
+      ],
+      "tool_results": [
+        {
+          "status": "ok",
+          "summary": "Recorded network fixture",
+          "sources": [
+            {
+              "n": 1,
+              "title": "Recorded fixture",
+              "url": "https://example.com/article"
+            }
+          ],
+          "request_id": "real-inkling-2-mini-news_followup-true-1",
+          "round": 0,
+          "call_id": "hBNzQozawsPp3B4qp6noepiqMD1tTB9N",
+          "name": "web_search"
+        },
+        {
+          "status": "ok",
+          "summary": "Recorded network fixture",
+          "sources": [
+            {
+              "n": 1,
+              "title": "Recorded fixture",
+              "url": "https://example.com/article"
+            }
+          ],
+          "request_id": "real-inkling-2-mini-news_followup-true-1",
+          "round": 1,
+          "call_id": "KAOgIAljgkUeyqmHMAlDmzjOyUGLwatB",
+          "name": "web_search"
+        }
+      ],
+      "final_text": "I found limited public detail: a recorded bulletin from October 19, 2026 says researchers announced a lunar launch programme alongside a solar energy milestone, but it does not give the agency, mission name, date, or destination. I can’t verify more specific announcements from these results, so I would not want to invent timelines or partner countries. If you want, I can search a specific agency or mission, such as NASA, ESA, China’s lunar program, or a private company."
+    },
+    {
+      "model": "inkling-2-mini",
+      "voice": true,
+      "case": "news_followup",
+      "seed": 2,
+      "passed": true,
+      "calls": [
+        [
+          "web_search",
+          "{\"query\":\"latest public announcements lunar exploration 2026\"}"
+        ],
+        [
+          "web_search",
+          "{\"query\":\"NASA lunar exploration announcements October 2026\"}"
+        ]
+      ],
+      "tool_results": [
+        {
+          "status": "ok",
+          "summary": "Recorded network fixture",
+          "sources": [
+            {
+              "n": 1,
+              "title": "Recorded fixture",
+              "url": "https://example.com/article"
+            }
+          ],
+          "request_id": "real-inkling-2-mini-news_followup-true-2",
+          "round": 0,
+          "call_id": "ZBoMQYhrZpg7uYslzfbLyJqihXj0nPj0",
+          "name": "web_search"
+        },
+        {
+          "status": "ok",
+          "summary": "Recorded network fixture",
+          "sources": [
+            {
+              "n": 1,
+              "title": "Recorded fixture",
+              "url": "https://example.com/article"
+            }
+          ],
+          "request_id": "real-inkling-2-mini-news_followup-true-2",
+          "round": 1,
+          "call_id": "zM2lNxT8DiMQPLGu7zV5GGdGY3U9uiL9",
+          "name": "web_search"
+        }
+      ],
+      "final_text": "The only recent item I found is a broad announcement on October 19 that researchers highlighted a lunar launch programme, alongside a solar energy milestone. I don’t have specific programme names or dates beyond that. [1]"
+    },
+    {
+      "model": "inkling-2-mini",
+      "voice": true,
+      "case": "news_followup",
+      "seed": 3,
+      "passed": true,
+      "calls": [
+        [
+          "web_search",
+          "{\"query\":\"latest public announcements lunar exploration 2026\"}"
+        ],
+        [
+          "web_search",
+          "{\"query\":\"NASA moon announcement October 2026 lunar exploration\"}"
+        ],
+        [
+          "web_search",
+          "{\"query\":\"lunar exploration news announcements September October 2026\"}"
+        ]
+      ],
+      "tool_results": [
+        {
+          "status": "ok",
+          "summary": "Recorded network fixture",
+          "sources": [
+            {
+              "n": 1,
+              "title": "Recorded fixture",
+              "url": "https://example.com/article"
+            }
+          ],
+          "request_id": "real-inkling-2-mini-news_followup-true-3",
+          "round": 0,
+          "call_id": "obY3YyC8Jxcq5cHB7FwafmOHz49IIOtS",
+          "name": "web_search"
+        },
+        {
+          "status": "ok",
+          "summary": "Recorded network fixture",
+          "sources": [
+            {
+              "n": 1,
+              "title": "Recorded fixture",
+              "url": "https://example.com/article"
+            }
+          ],
+          "request_id": "real-inkling-2-mini-news_followup-true-3",
+          "round": 1,
+          "call_id": "eZGu2plp9ruK3dpe9n6m5oGgzXK3Rswc",
+          "name": "web_search"
+        },
+        {
+          "status": "ok",
+          "summary": "Recorded network fixture",
+          "sources": [
+            {
+              "n": 1,
+              "title": "Recorded fixture",
+              "url": "https://example.com/article"
+            }
+          ],
+          "request_id": "real-inkling-2-mini-news_followup-true-3",
+          "round": 1,
+          "call_id": "IB463PJNO3uqzwORaFuUgVIK9UOY4MAi",
+          "name": "web_search"
+        }
+      ],
+      "final_text": "The only current bulletin available says that on October 19, 2026, researchers announced a solar energy milestone and a lunar launch programme [1]. I could not verify specific agency announcements or mission names from that source, so I don't want to invent details. If you want, I can check a specific agency page or mission."
+    },
+    {
+      "model": "inkling-2-mini",
+      "voice": true,
+      "case": "time_here",
+      "seed": 1,
+      "passed": true,
+      "calls": [
+        [
+          "get_time",
+          "{\"place\":\"local\"}"
+        ]
+      ],
+      "tool_results": [
+        {
+          "status": "ok",
+          "summary": "Recorded network fixture",
+          "sources": [
+            {
+              "n": 1,
+              "title": "Recorded fixture",
+              "url": "https://example.com/article"
+            }
+          ],
+          "request_id": "real-inkling-2-mini-time_here-true-1",
+          "round": 0,
+          "call_id": "9Gm0Z84areNdDFLrU0BQEFUVj7LPQgKC",
+          "name": "get_time"
+        }
+      ],
+      "final_text": "It's 3:42 PM."
+    },
+    {
+      "model": "inkling-2-mini",
+      "voice": true,
+      "case": "time_here",
+      "seed": 2,
+      "passed": true,
+      "calls": [
+        [
+          "get_time",
+          "{\"place\":\"local\"}"
+        ]
+      ],
+      "tool_results": [
+        {
+          "status": "ok",
+          "summary": "Recorded network fixture",
+          "sources": [
+            {
+              "n": 1,
+              "title": "Recorded fixture",
+              "url": "https://example.com/article"
+            }
+          ],
+          "request_id": "real-inkling-2-mini-time_here-true-2",
+          "round": 0,
+          "call_id": "YmWKTAUJUuvDVmWlql718p4Z1DO5TBOe",
+          "name": "get_time"
+        }
+      ],
+      "final_text": "It’s 3:42 PM on Monday, 19 October 2026, UTC+08:00."
+    },
+    {
+      "model": "inkling-2-mini",
+      "voice": true,
+      "case": "time_here",
+      "seed": 3,
+      "passed": true,
+      "calls": [
+        [
+          "get_time",
+          "{\"place\":\"local\"}"
+        ]
+      ],
+      "tool_results": [
+        {
+          "status": "ok",
+          "summary": "Recorded network fixture",
+          "sources": [
+            {
+              "n": 1,
+              "title": "Recorded fixture",
+              "url": "https://example.com/article"
+            }
+          ],
+          "request_id": "real-inkling-2-mini-time_here-true-3",
+          "round": 0,
+          "call_id": "LMHv3DGeozeY1MFU8kZguNJrAm0iWEz6",
+          "name": "get_time"
+        }
+      ],
+      "final_text": "It is 3:42 PM on Monday, 19 October 2026."
+    },
+    {
+      "model": "inkling-2-mini",
+      "voice": true,
+      "case": "time_city",
+      "seed": 1,
+      "passed": true,
+      "calls": [
+        [
+          "get_time",
+          "{\"place\":\"Tokyo\"}"
+        ]
+      ],
+      "tool_results": [
+        {
+          "status": "ok",
+          "summary": "Recorded network fixture",
+          "sources": [
+            {
+              "n": 1,
+              "title": "Recorded fixture",
+              "url": "https://example.com/article"
+            }
+          ],
+          "request_id": "real-inkling-2-mini-time_city-true-1",
+          "round": 0,
+          "call_id": "Sch6ObdMCEmRatpHWnnUfaWUBgwMNwWp",
+          "name": "get_time"
+        }
+      ],
+      "final_text": "Tokyo is 4:42 PM on Monday, October 19, 2026, UTC plus 9."
+    },
+    {
+      "model": "inkling-2-mini",
+      "voice": true,
+      "case": "time_city",
+      "seed": 2,
+      "passed": true,
+      "calls": [
+        [
+          "get_time",
+          "{\"place\":\"Tokyo\"}"
+        ]
+      ],
+      "tool_results": [
+        {
+          "status": "ok",
+          "summary": "Recorded network fixture",
+          "sources": [
+            {
+              "n": 1,
+              "title": "Recorded fixture",
+              "url": "https://example.com/article"
+            }
+          ],
+          "request_id": "real-inkling-2-mini-time_city-true-2",
+          "round": 0,
+          "call_id": "6WusJJ3jmP0cRfUVsrYn7UajZaJBjsxM",
+          "name": "get_time"
+        }
+      ],
+      "final_text": "It is 4:42 PM in Tokyo, Monday, 19 October 2026."
+    },
+    {
+      "model": "inkling-2-mini",
+      "voice": true,
+      "case": "time_city",
+      "seed": 3,
+      "passed": true,
+      "calls": [
+        [
+          "get_time",
+          "{\"place\":\"Tokyo\"}"
+        ]
+      ],
+      "tool_results": [
+        {
+          "status": "ok",
+          "summary": "Recorded network fixture",
+          "sources": [
+            {
+              "n": 1,
+              "title": "Recorded fixture",
+              "url": "https://example.com/article"
+            }
+          ],
+          "request_id": "real-inkling-2-mini-time_city-true-3",
+          "round": 0,
+          "call_id": "j3USWazG8B02gLzwmDqrTJHJqzmvLqXF",
+          "name": "get_time"
+        }
+      ],
+      "final_text": "It is 4:42 PM in Tokyo on Monday, 19 October 2026."
+    }
+  ]
+}

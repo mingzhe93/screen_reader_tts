@@ -1,6 +1,6 @@
 {
   "name": "voicereader-desktop",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "private": true,
   "type": "module",
   "scripts": {
@@ -14,6 +14,7 @@
     "test:player": "node scripts/test-tempo-stretch.mjs",
     "test:assistant": "node scripts/test-assistant-markdown.mjs",
     "test:assistant-fit": "node scripts/test-assistant-fit.mjs",
+    "test:assistant-context": "node scripts/test-assistant-context.mjs",
     "test:assistant-voice": "node scripts/test-assistant-voice.mjs",
     "test:assistant-tools": "node scripts/test-assistant-tools.mjs",
     "assets:fetch": "npm run onnxruntime:fetch && node scripts/fetch-webgpu-macos.js && npm run kyutai-voices:fetch",

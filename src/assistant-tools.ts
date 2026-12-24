@@ -112,15 +112,26 @@ export const TOOL_CATALOGUE: readonly ToolUiDefinition[] = Object.values(availab
 export type ToolName = string;
 const ALL_TOOLS = TOOL_CATALOGUE.map((tool) => tool.name);
 
-/** Migrate the old mode-wide boolean once; an explicit empty selection stays off. */
+/** The tools that existed before the list of known tools was stored. */
+const FIRST_TOOLS = ["web_search", "fetch_page", "get_weather", "run_python"];
+const knownKey = (mode: "chat" | "voice") => `voicereader.assistant.tools.known.${mode}`;
+function storedNames(key: string): string[] | null {
+  try {
+    const names: unknown = JSON.parse(readStored(key) ?? "null");
+    return Array.isArray(names) ? names.map(String) : null;
+  } catch { return null; }
+}
+
+/** Migrate the old mode-wide boolean once; an explicit empty selection stays off. A tool added by
+ * an update is on only if every tool the user had was on ("All tools"). */
 export function savedToolSelection(mode: "chat" | "voice"): ToolName[] {
   if (readStored(CONSENT_KEY) !== "true") return [];
   const stored = readStored(`voicereader.assistant.tools.selection.${mode}`);
   if (stored !== null) {
-    try {
-      const names: unknown = JSON.parse(stored);
-      return Array.isArray(names) ? ALL_TOOLS.filter((name) => names.includes(name)) : [];
-    } catch { return []; }
+    const names = storedNames(`voicereader.assistant.tools.selection.${mode}`) ?? [];
+    const known = storedNames(knownKey(mode)) ?? FIRST_TOOLS;
+    const hadAll = known.length > 0 && known.every((name) => names.includes(name));
+    return ALL_TOOLS.filter((name) => names.includes(name) || (hadAll && !known.includes(name)));
   }
   return readStored(`voicereader.assistant.tools.${mode}`) === "true" ? [...ALL_TOOLS] : [];
 }
@@ -162,6 +173,7 @@ export function createToolsToggle(mode: "chat" | "voice", model: () => Assistant
 
   function persist(): void {
     writeStored(`voicereader.assistant.tools.selection.${mode}`, JSON.stringify(ALL_TOOLS.filter((name) => selected.has(name))));
+    writeStored(knownKey(mode), JSON.stringify(ALL_TOOLS));
     writeStored(`voicereader.assistant.tools.${mode}`, String(selected.size > 0));
   }
   function paint(): void {

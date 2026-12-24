@@ -49,7 +49,7 @@ const mac = (ramGib) => ({
   unified_memory: true,
   devices: [{ name: 'Apple M2', total_mib: ramGib * GIB * 0.75, free_mib: 0, integrated: true }],
   devices_known: true,
-  recommended_tier: 'mid',
+  recommended_model: 'gemma-4-e4b',
   reason: '',
 });
 const pc = (ramGib, devices, known = true) => ({
@@ -57,7 +57,7 @@ const pc = (ramGib, devices, known = true) => ({
   unified_memory: false,
   devices,
   devices_known: known,
-  recommended_tier: 'mid',
+  recommended_model: 'gemma-4-e4b',
   reason: '',
 });
 const gpu = (name, gib, integrated = false) => ({ name, total_mib: gib * GIB, free_mib: gib * GIB, integrated });

@@ -3,6 +3,7 @@
 use crate::assistant_chat::{
     self as chat, ChatMessage, ChatRequest, ChatSink, ChatStart, ChatTarget, Slot,
 };
+use crate::assistant_profile::{ChatParts, ResolvedModel};
 use crate::assistant_tools::{self as tools, ToolOutcome, ToolSelection, ToolServices, ToolSource, TurnOptions};
 use reqwest::Client;
 use serde_json::{json, Value};
@@ -66,7 +67,7 @@ impl Services for ToolServices {
 }
 struct Runtime {
     root: PathBuf,
-    model_id: String,
+    model: ResolvedModel,
     max_rounds: u32,
     enabled_tools: ToolSelection,
     ready: Box<dyn Fn() -> bool + Send + Sync>,
@@ -528,6 +529,15 @@ impl Context {
             recoveries: vec![],
         }
     }
+    /// What the page sends back at the start of the next turn: the system message, the older
+    /// turns and this turn's user message. The final answer is added by the caller; this turn's
+    /// tool calls, results and reasoning are not carried over.
+    fn carried_messages(&self) -> Vec<Value> {
+        std::iter::once(self.system.clone())
+            .chain(self.older.iter().flatten().cloned())
+            .chain(self.current.first().cloned())
+            .collect()
+    }
     fn messages(&self) -> Vec<Value> {
         std::iter::once(self.system.clone())
             .chain(self.older.iter().flatten().cloned())
@@ -562,66 +572,13 @@ impl Context {
     }
 }
 
-fn text_only(messages: &[Value]) -> (Vec<Value>, u32) {
-    let mut images = 0;
-    let messages = messages
-        .iter()
-        .cloned()
-        .map(|mut message| {
-            if let Some(parts) = message.get("content").and_then(Value::as_array) {
-                let mut text = vec![];
-                for part in parts {
-                    if let Some(value) = part.get("text").and_then(Value::as_str) {
-                        text.push(value);
-                    }
-                    if part["type"] == "image_url" {
-                        images += 1;
-                    }
-                }
-                message["content"] = json!(text.join("\n"));
-            }
-            message
-        })
-        .collect();
-    (messages, images)
-}
-async fn count(
-    client: &Client,
-    target: &ChatTarget,
-    messages: &[Value],
-    definitions: Option<&Value>,
-    think: bool,
-) -> Result<u32, String> {
-    let (messages, images) = text_only(messages);
-    let mut body = json!({"messages":messages,"add_generation_prompt":true,"chat_template_kwargs":{"enable_thinking":think}});
-    if let Some(definitions) = definitions {
-        body["tools"] = definitions.clone();
-    }
-    let template = chat::post_json(client, target, "/apply-template", &body).await?;
-    let prompt = template
-        .get("prompt")
-        .and_then(Value::as_str)
-        .ok_or("The assistant server did not return a prompt to count.")?;
-    let tokens = chat::post_json(
-        client,
-        target,
-        "/tokenize",
-        &json!({"content":prompt,"add_special":false}),
-    )
-    .await?;
-    let tokens = tokens
-        .get("tokens")
-        .and_then(Value::as_array)
-        .ok_or("The assistant server did not return a token count.")?
-        .len() as u32;
-    Ok(tokens.saturating_add(images.saturating_mul(target.image_token_estimate)))
-}
-
 /// Eviction always consumes whole old turns. Tool results are shortened only after those
 /// turns are exhausted; a current user and a call/result pair are never split or evicted.
+#[allow(clippy::too_many_arguments)]
 async fn fit(
     client: &Client,
     target: &ChatTarget,
+    model: &ResolvedModel,
     context: &mut Context,
     definitions: &Value,
     tools_on: &mut bool,
@@ -630,14 +587,9 @@ async fn fit(
 ) -> Result<u32, String> {
     loop {
         let messages = context.messages();
-        let tokens = count(
-            client,
-            target,
-            &messages,
-            tools_on.then_some(definitions),
-            think,
-        )
-        .await?;
+        let tokens = model
+            .count_tokens(client, target, &messages, tools_on.then_some(definitions), think)
+            .await?;
         if tokens.saturating_add(reserve) <= target.ctx_size {
             return Ok(tokens);
         }
@@ -657,6 +609,8 @@ async fn fit(
     }
 }
 
+/// The chat request for the round: the context's messages, with tools when they are on, in the
+/// form the model's server wants.
 fn body(
     context: &Context,
     tools_on: bool,
@@ -664,26 +618,16 @@ fn body(
     request: &ChatRequest,
     max_tokens: u32,
     budget: Option<u32>,
+    model: &ResolvedModel,
 ) -> Value {
-    let mut body = json!({"model":"local","messages":context.messages(),"stream":true,"stream_options":{"include_usage":true},"chat_template_kwargs":{"enable_thinking":request.think},"max_tokens":max_tokens});
-    if tools_on {
-        body["tools"] = definitions.clone();
-    }
-    if request.think {
-        if let Some(budget) = budget {
-            body["thinking_budget_tokens"] = json!(budget);
-        }
-    } else {
-        body["reasoning_effort"] = json!("none");
-    }
-    if let Some(sampling) = request.sampling {
-        body["temperature"] = json!(sampling.temperature);
-        body["top_p"] = json!(sampling.top_p);
-        body["top_k"] = json!(sampling.top_k);
-        body["min_p"] = json!(sampling.min_p);
-        body["repeat_penalty"] = json!(sampling.repeat_penalty);
-    }
-    body
+    model.chat_request(ChatParts {
+        messages: context.messages(),
+        tools: tools_on.then_some(definitions),
+        think: request.think,
+        thinking_budget: budget,
+        sampling: request.sampling,
+        max_tokens,
+    })
 }
 fn max_tokens(request: &ChatRequest, budget: Option<u32>, room: u32) -> u32 {
     let user = request.sampling.and_then(|s| s.max_tokens).unwrap_or(room);
@@ -693,6 +637,28 @@ fn max_tokens(request: &ChatRequest, budget: Option<u32>, room: u32) -> u32 {
         user
     };
     cap.min(room).max(1)
+}
+/// Tokens the conversation takes at the start of the next turn: the carried messages plus the
+/// answer as the page will store it (the answer and the tools-used note). The tool definitions
+/// count while tools are on, since the next request carries them too.
+async fn carried_context(
+    client: &Client,
+    target: &ChatTarget,
+    options: &Runtime,
+    context: &Context,
+    meta: &Value,
+    definitions: &Value,
+    think: bool,
+) -> Result<u32, String> {
+    let answer = meta["final_text"].as_str().unwrap_or("").trim();
+    let note = meta["history_note"].as_str().unwrap_or("").trim();
+    let text = [answer, note].into_iter().filter(|part| !part.is_empty()).collect::<Vec<_>>().join("\n\n");
+    let mut messages = context.carried_messages();
+    messages.push(json!({"role":"assistant","content":text}));
+    options
+        .model
+        .count_tokens(client, target, &messages, (!options.enabled_tools.is_empty()).then_some(definitions), think)
+        .await
 }
 fn metadata(options: &Runtime, state: &Completion, round: u32, budget: Option<u32>) -> Value {
     json!({"final_text":if state.calls.is_empty(){state.answer()}else{""},"final_round":if state.calls.is_empty(){round}else{round+1},"history_note":options.services.history_note(),"sources":options.services.sources(),"timings":state.timings,"thinking_budget_tokens":budget,"completion_tokens":state.completion_tokens})
@@ -706,10 +672,10 @@ pub(crate) async fn start(
 ) -> Result<ChatStart, String> {
     let mut request = request;
     // A model that only uses tools reliably while it thinks always thinks when tools are on.
-    if !options.enabled_tools.is_empty() && crate::assistant_catalogue::tools_need_thinking(&options.model_id) {
+    if !options.enabled_tools.is_empty() && options.model.profile.tools_need_thinking {
         request.think = true;
     }
-    let mut messages = chat::validate_request(&request)?;
+    let messages = chat::validate_request(&request)?;
     if let Some(sampling) = request.sampling {
         sampling.validate()?;
     }
@@ -717,7 +683,7 @@ pub(crate) async fn start(
     let speed = speeds()
         .lock()
         .unwrap_or_else(|e| e.into_inner())
-        .get(&options.model_id)
+        .get(options.model.id())
         .copied();
     let budget = if request.think {
         options.thinking_budget.resolve(options.voice, speed)?
@@ -732,12 +698,12 @@ pub(crate) async fn start(
         return Err("The system prompt is too long.".into());
     }
     options.services.allow_user_urls(&messages);
-    add_turn_context(&mut system, &mut messages, &options.enabled_tools, options.voice, crate::assistant_catalogue::tools_guidance_for(&options.model_id), &chrono::Local::now());
+    add_turn_context(&mut system, &options.enabled_tools, options.voice, &options.model.profile.tools_guidance, &chrono::Local::now());
     let mut tools_on = !options.enabled_tools.is_empty();
     let definitions = tools::definitions_for(&options.enabled_tools);
     let runtime = Runtime {
         root: options.backend.root_dir(),
-        model_id: options.model_id,
+        model: options.model,
         max_rounds: options.limits.max_rounds,
         enabled_tools: options.enabled_tools,
         ready: Box::new(move || options.backend.is_generation_ready(options.generation)),
@@ -786,6 +752,7 @@ pub(crate) async fn start(
         fit(
             &client,
             &target,
+            &options.model,
             &mut context,
             &definitions,
             &mut tools_on,
@@ -846,13 +813,12 @@ pub(crate) async fn start(
 
 #[allow(clippy::too_many_arguments)]
 /// Every Chat and Voice system message gets today's date, so "today" and "latest" questions
-/// are answered for the right day. With tools on it also gets the app's tools policy, and the
-/// newest user message gets the time of day. The time stays out of the system message, the
-/// start of every prompt: it would change each turn and stop the server reusing any cached
-/// history. The date changes once a day; the newest user message is new each turn anyway.
+/// are answered for the right day. With tools on it also gets the app's tools policy. There is no
+/// time of day anywhere: a small model that sees one keeps mentioning it, and the system message,
+/// the start of every prompt, must not change within a day or the server cannot reuse its cached
+/// history. The date changes once a day.
 fn add_turn_context<Tz: chrono::TimeZone>(
     system: &mut String,
-    messages: &mut [ChatMessage],
     enabled: &ToolSelection,
     voice: bool,
     guidance: &str,
@@ -867,9 +833,16 @@ fn add_turn_context<Tz: chrono::TimeZone>(
     system.push_str(&tools::prompt_at(voice, &tools::policy_now(now)));
     system.push_str(guidance);
     system.push_str(&enabled.policy());
-    if let Some(last) = messages.last_mut() {
-        last.text.push_str(&tools::time_note(now));
-    }
+}
+
+/// The system message the app sends with every tool on, at a fixed time. The qualification runs
+/// with it and its reports pin its hash, so a changed prompt needs a new qualification.
+#[cfg(test)]
+pub(crate) fn qualification_system(voice: bool, guidance: &str, time: &str) -> String {
+    let now = chrono::DateTime::parse_from_rfc3339(time).expect("policy_time must be RFC 3339");
+    let mut system = (if voice { chat::DEFAULT_VOICE_PROMPT } else { chat::DEFAULT_CHAT_PROMPT }).to_string();
+    add_turn_context(&mut system, &ToolSelection::all(), voice, guidance, &now);
+    system
 }
 
 /// Finishes the turn when its task ends without doing so itself: a panic inside a tool or
@@ -929,6 +902,7 @@ async fn run(
                 fit(
                     &client,
                     &target,
+                    &options.model,
                     &mut context,
                     &definitions,
                     &mut tools_on,
@@ -965,6 +939,7 @@ async fn run(
             &request,
             cap,
             effective_budget,
+            &options.model,
         );
         #[cfg(test)]
         if let Some(seed) = options.seed {
@@ -981,7 +956,7 @@ async fn run(
             error = Some(message);
             break;
         }
-        note_speed(&options.model_id, &state.timings);
+        note_speed(options.model.id(), &state.timings);
         // The end of the text was held back in case it grew into call text; it did not.
         // This goes out before the round-ended event, which closes the speech phrase buffer.
         if let Some(rest) = state.flush_held() {
@@ -1163,8 +1138,21 @@ async fn run(
         }
     }
     let stopped = cancelled(&options, &cancel);
+    let mut meta = metadata(&options, &state, round, last_budget);
+    if !stopped && error.is_none() {
+        // How full the conversation is, so the page can say when a chat is getting long. Failing
+        // to count it must never fail the turn, and must not hold it up for long.
+        let counted = tokio::time::timeout(
+            Duration::from_secs(3),
+            carried_context(&client, &target, &options, &context, &meta, &definitions, request.think),
+        )
+        .await;
+        if let Ok(Ok(tokens)) = counted {
+            meta["context"] = json!({"tokens": tokens, "ctx_size": target.ctx_size});
+        }
+    }
     slot.finish_turn(
-        metadata(&options, &state, round, last_budget),
+        meta,
         state.finish.as_deref(),
         stopped,
         if stopped { None } else { error.as_deref() },
@@ -1273,7 +1261,7 @@ mod tests {
     fn runtime(root: &str, max_rounds: u32, fixtures: Arc<Fixtures>) -> Runtime {
         Runtime {
             root: PathBuf::from(root),
-            model_id: "fixture-model".into(),
+            model: ResolvedModel::fixture("fixture-model"),
             max_rounds,
             enabled_tools: ToolSelection::all(),
             ready: Box::new(|| true),
@@ -1918,6 +1906,7 @@ mod tests {
         let count = fit(
             &client,
             &target,
+            &ResolvedModel::fixture("fixture-model"),
             &mut context,
             &tools::definitions(),
             &mut enabled,
@@ -1938,29 +1927,136 @@ mod tests {
         assert!(!enabled);
     }
     #[test]
-    fn every_turn_gets_the_date_and_tool_turns_get_the_time_on_the_user_message() {
+    fn every_turn_gets_the_date_and_never_the_time_of_day() {
         use chrono::TimeZone;
         let tz = chrono::FixedOffset::east_opt(8 * 3600).unwrap();
-        let message = |role: &str, text: &str| ChatMessage { role: role.into(), text: text.into(), images: vec![] };
         let prepare = |hour: u32, minute: u32| {
             let mut system = "You help.".to_string();
-            let mut messages = vec![message("user", "Hi"), message("assistant", "Hello"), message("user", "Weather?")];
             let selection = ToolSelection::resolve(Some(true), Some(vec!["get_weather".into()])).unwrap();
-            add_turn_context(&mut system, &mut messages, &selection, false, "", &tz.with_ymd_and_hms(2026, 10, 20, hour, minute, 0).unwrap());
-            (system, messages)
+            add_turn_context(&mut system, &selection, false, "", &tz.with_ymd_and_hms(2026, 10, 20, hour, minute, 0).unwrap());
+            system
         };
-        let (morning, messages) = prepare(8, 5);
-        let (evening, _) = prepare(21, 40);
+        let morning = prepare(8, 5);
+        let evening = prepare(21, 40);
         assert_eq!(morning, evening, "the system message is the same all day");
         assert!(morning.contains("2026-10-20"));
         assert!(morning.starts_with("You help.\n\nToday's date: Tuesday, 20 October 2026."));
-        assert_eq!(messages[0].text, "Hi", "earlier user messages are unchanged");
-        assert_eq!(messages[2].text, "Weather?\n\n(Local time when sent: 08:05)");
+        assert!(!morning.contains("08:05") && !morning.to_lowercase().contains("local time when sent"));
+        let next_day = {
+            let mut system = "You help.".to_string();
+            let selection = ToolSelection::resolve(Some(true), Some(vec!["get_weather".into()])).unwrap();
+            add_turn_context(&mut system, &selection, false, "", &tz.with_ymd_and_hms(2026, 10, 21, 0, 1, 0).unwrap());
+            system
+        };
+        assert_ne!(morning, next_day, "a new day changes the prompt, which is when the cache may be dropped");
         let mut system = "You help.".to_string();
-        let mut plain = vec![message("user", "Hi")];
-        add_turn_context(&mut system, &mut plain, &ToolSelection::resolve(Some(false), None).unwrap(), true, "", &tz.with_ymd_and_hms(2026, 10, 20, 8, 5, 0).unwrap());
+        add_turn_context(&mut system, &ToolSelection::resolve(Some(false), None).unwrap(), true, "", &tz.with_ymd_and_hms(2026, 10, 20, 8, 5, 0).unwrap());
         assert_eq!(system, "You help.\n\nToday's date: Tuesday, 20 October 2026.", "without tools only the date is added");
-        assert_eq!(plain[0].text, "Hi", "and the user message is unchanged");
+    }
+    /// Every request the loop builds for each catalogue model, in Chat and Voice, with and without
+    /// thinking and tools, against a recorded file: the system message, the chat body, and a hash
+    /// of the token-counting body. A change to prompt assembly, tool schemas or request fields
+    /// shows up here as a diff. If the change is intended, rewrite the file with
+    /// `VR_WRITE_GOLDEN=1 cargo test --features build-base --lib request_bodies_match`, and
+    /// requalify the models (the prompt hashes in the tools reports change as well).
+    #[test]
+    fn request_bodies_match_the_golden_file() {
+        use chrono::TimeZone;
+        use sha2::{Digest, Sha256};
+        let tz = chrono::FixedOffset::east_opt(8 * 3600).unwrap();
+        let now = tz.with_ymd_and_hms(2026, 10, 20, 8, 5, 0).unwrap();
+        let message = |role: &str, text: &str| ChatMessage { role: role.into(), text: text.into(), images: vec![] };
+        let history = vec![
+            message("user", "Hi"),
+            message("assistant", "Hello! How can I help? (Tools used: web_search; sources: [1] example.com)"),
+            message("user", "What is the weather in Paris?"),
+        ];
+        let selections = [
+            ("none", ToolSelection::resolve(Some(false), None).unwrap()),
+            ("all", ToolSelection::resolve(Some(true), None).unwrap()),
+            ("weather", ToolSelection::resolve(Some(true), Some(vec!["get_weather".into()])).unwrap()),
+        ];
+        let mut cases = serde_json::Map::new();
+        for model in crate::assistant_catalogue::models() {
+            for voice in [false, true] {
+                for think in [false, true] {
+                    for (label, selection) in &selections {
+                        let mut system = (if voice { chat::DEFAULT_VOICE_PROMPT } else { chat::DEFAULT_CHAT_PROMPT }).to_string();
+                        let resolved = ResolvedModel::from_catalogue(model);
+                        add_turn_context(&mut system, selection, voice, &resolved.profile.tools_guidance, &now);
+                        let mut context = Context::new(&system, &history);
+                        // The second round of a tool turn: the model's call, then its result.
+                        let call = Call { index: 0, name: "get_weather".into(), arguments: "{\"city\":\"Paris\"}".into(), ..Call::default() };
+                        let round = Completion { reasoning: "Plan".into(), calls: BTreeMap::from([(0, call)]), ..Completion::default() };
+                        context.current.push(round.assistant_message(0));
+                        context.current.push(json!({"role":"tool","tool_call_id":"vr_0_0","name":"get_weather","content":"Paris: 19 C"}));
+                        let definitions = tools::definitions_for(selection);
+                        let tools_on = !selection.is_empty();
+                        let request = ChatRequest {
+                            request_id: "golden".into(),
+                            messages: history.clone(),
+                            think,
+                            system_prompt: None,
+                            sampling: Some(chat::Sampling { temperature: 1.0, top_p: 0.95, top_k: 64, min_p: 0.0, repeat_penalty: 1.0, max_tokens: None }),
+                        };
+                        let budget = think.then_some(256);
+                        let counting = resolved.count_request(&context.messages(), tools_on.then_some(&definitions), think).0;
+                        let key = format!("{}/{}/think={think}/tools={label}", model.id, if voice { "voice" } else { "chat" });
+                        cases.insert(key, json!({
+                            "system": system,
+                            "chat": body(&context, tools_on, &definitions, &request, 1234, budget, &resolved),
+                            "count_sha256": format!("{:x}", Sha256::digest(serde_json::to_string(&counting).unwrap().as_bytes())),
+                        }));
+                    }
+                }
+            }
+        }
+        let actual = Value::Object(cases);
+        let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests-data/tools/golden-requests.json");
+        if std::env::var("VR_WRITE_GOLDEN").is_ok() {
+            std::fs::write(&path, serde_json::to_string_pretty(&actual).unwrap() + "\n").unwrap();
+            return;
+        }
+        let expected: Value = serde_json::from_str(&std::fs::read_to_string(&path).expect("tests-data/tools/golden-requests.json")).unwrap();
+        for (key, value) in actual.as_object().unwrap() {
+            assert_eq!(Some(value), expected.get(key), "{key} differs from the golden file");
+        }
+        assert_eq!(actual.as_object().unwrap().len(), expected.as_object().unwrap().len(), "cases were added or removed");
+    }
+
+    #[tokio::test]
+    async fn a_finished_turn_reports_what_the_next_turn_starts_with() {
+        let mock = mock(Arc::new(|n, _| if n == 0 {
+            vec![tool_chunk(0, "get_weather", &json!({"city":"Paris"}).to_string())]
+        } else { vec![answer_chunk()] }), false).await;
+        let (sink, _) = drive("context-use", 5, &mock, Arc::new(Fixtures::default())).await;
+        let events = sink.terminal().await;
+        assert_terminal_order(&events);
+        let context = &events[events.len() - 2].1["context"];
+        assert!(context["tokens"].as_u64().unwrap() > 0, "{context}");
+        assert_eq!(context["ctx_size"], 8192);
+        // The last count renders the history the page will send next: the question and the
+        // final answer, never this turn's tool call, its result or its reasoning.
+        let counts: Vec<Value> = mock.requests.lock().unwrap().iter().filter(|(p, _)| p == "/apply-template").map(|(_, b)| b.clone()).collect();
+        let last = counts.last().unwrap();
+        let roles: Vec<&str> = last["messages"].as_array().unwrap().iter().map(|m| m["role"].as_str().unwrap()).collect();
+        assert_eq!(roles, ["system", "user", "assistant"]);
+        assert_eq!(last["messages"][2]["content"], "It is 29 degrees.
+
+(recorded fixtures)", "the answer and the tools-used note, as the page stores them");
+        assert!(last.get("tools").is_some(), "tools stay in the count while they are on");
+    }
+    #[tokio::test]
+    async fn a_stopped_turn_reports_no_context_use() {
+        let mock = mock(Arc::new(|_, _| vec![tool_chunk(0, "get_weather", &json!({"city":"Paris"}).to_string())]), false).await;
+        let fixtures = Arc::new(Fixtures { wait: true, ..Fixtures::default() });
+        let (sink, cancel) = drive("context-stopped", 5, &mock, fixtures.clone()).await;
+        while !fixtures.started.load(Ordering::SeqCst) {
+            tokio::time::sleep(Duration::from_millis(5)).await;
+        }
+        cancel.store(true, Ordering::SeqCst);
+        let events = sink.terminal().await;
+        assert!(events[events.len() - 2].1.get("context").is_none());
     }
     #[test]
     fn malformed_arguments_are_replayed_as_an_empty_object() {
@@ -2037,6 +2133,7 @@ mod tests {
         assert_eq!(max_tokens(&request, Some(512), 4096), 1536);
         assert_eq!(max_tokens(&request, Some(512), 1000), 1000);
         let context = Context::new("System", &request.messages);
+        let model = ResolvedModel::fixture("fixture-model");
         let first = body(
             &context,
             true,
@@ -2044,6 +2141,7 @@ mod tests {
             &request,
             1536,
             Some(512),
+            &model,
         );
         let next = body(
             &context,
@@ -2052,6 +2150,7 @@ mod tests {
             &request,
             1536,
             Some(512),
+            &model,
         );
         assert_eq!(first["thinking_budget_tokens"], 512);
         assert_eq!(next["thinking_budget_tokens"], 512);
@@ -2074,7 +2173,7 @@ mod tests {
     #[cfg(feature = "build-base")]
     #[tokio::test]
     #[ignore = "requires pinned model/backend files and installed isolated Python runtime; no network tools are contacted"]
-    async fn pinned_models_twelve_cases_three_seeds() {
+    async fn pinned_models_qualify_for_tools() {
         use sha2::{Digest, Sha256};
         use std::io::Read;
         use std::process::{Child, Command, Stdio};
@@ -2148,12 +2247,17 @@ mod tests {
                             Err(error) => error_outcome("error", &format!("{error:#}")),
                         };
                     }
+                    let mut recorded = &self.data["results"][name];
+                    if name == "get_time" {
+                        let tokyo = args["place"].as_str().unwrap_or("").to_lowercase().contains("tokyo");
+                        recorded = &recorded[if tokyo { "tokyo" } else { "local" }];
+                    }
                     ToolOutcome {
                         status: "ok".into(),
                         summary: "Recorded network fixture".into(),
                         sources: self.sources(),
                         output: None,
-                        content: self.data["results"][name].to_string(),
+                        content: recorded.to_string(),
                     }
                 })
             }
@@ -2174,7 +2278,11 @@ mod tests {
         let model = crate::assistant_catalogue::model_by_id(&model_id)
             .expect("Use a pinned catalogue model id");
         let model_path = PathBuf::from(env("VR_TOOLS_MODEL_PATH"));
-        assert_eq!(hash(&model_path), model.weights.sha256, "model pin differs");
+        // `VR_TOOLS_UNPINNED=1` compares other weights or another engine build under the same
+        // cases. Always an experiment.
+        let unpinned = std::env::var("VR_TOOLS_UNPINNED").is_ok_and(|v| v == "1");
+        let model_hash = hash(&model_path);
+        assert!(unpinned || model_hash == model.weights.sha256, "model pin differs");
         let server_bin = PathBuf::from(env("VR_TOOLS_SERVER_BIN"));
         let server_hash = hash(&server_bin);
         assert_eq!(
@@ -2189,8 +2297,8 @@ mod tests {
             String::from_utf8_lossy(&version.stderr)
         );
         assert!(
-            version.contains("11718"),
-            "the evaluation requires llama-server b11718"
+            unpinned || version.contains(crate::assistant_catalogue::BACKEND_VERSION.trim_start_matches('b')),
+            "the evaluation requires the pinned llama-server build"
         );
         assert_eq!(
             fixture["server_build"],
@@ -2311,9 +2419,14 @@ mod tests {
             || think
             || temperature.is_some()
             || policy_time != fixture["policy_time"].as_str().unwrap()
-            || !extra_system.is_empty();
+            || !extra_system.is_empty()
+            || unpinned;
         let mut records = vec![];
         let mut all_pass = true;
+        // Searches that name only past years. No prompt in the fixture asks about one.
+        let (mut search_count, mut stale_searches) = (0, 0);
+        let case_count = fixture["cases"].as_array().unwrap().len();
+        let required = fixture["required_case_passes"].as_u64().unwrap() as usize;
         for voice in modes.iter().copied() {
             let mut passes = 0;
             let mut hard_pass = true;
@@ -2334,7 +2447,7 @@ mod tests {
                     });
                     let mut options = Runtime {
                         root: std::env::temp_dir().join(&id),
-                        model_id: model.id.into(),
+                        model: ResolvedModel::from_catalogue(model),
                         max_rounds: 5,
                         enabled_tools: ToolSelection::all(),
                         ready: Box::new(|| true),
@@ -2359,16 +2472,7 @@ mod tests {
                         repeat_penalty: model.sampling.repeat_penalty,
                         max_tokens: Some(if think_for(voice) { 8192 } else { 4096 }),
                     });
-                    let system = format!(
-                        "{}{}{}{extra_system}",
-                        if voice {
-                            chat::DEFAULT_VOICE_PROMPT
-                        } else {
-                            chat::DEFAULT_CHAT_PROMPT
-                        },
-                        tools::prompt_at(voice, &policy_time),
-                        model.tools_guidance
-                    );
+                    let system = format!("{}{extra_system}", qualification_system(voice, model.tools_guidance, &policy_time));
                     let mut context = Context::new(&system, &request.messages);
                     let target = target(base_url.clone());
                     let target = ChatTarget {
@@ -2381,6 +2485,7 @@ mod tests {
                     let prompt_tokens = fit(
                         &client,
                         &target,
+                        &options.model,
                         &mut context,
                         &definitions,
                         &mut tools_on,
@@ -2458,6 +2563,13 @@ mod tests {
                                 }
                                 _ => successful,
                             }
+                            // The call must be about the right thing, e.g. Tokyo and not here.
+                            && case["argument_any"].as_array().is_none_or(|words| {
+                                calls.iter().any(|(name, args)| {
+                                    let args = args.to_lowercase();
+                                    name == expected_tool && words.iter().any(|word| args.contains(word.as_str().unwrap()))
+                                })
+                            })
                             && (case["id"] != "python"
                                 || events.iter().any(|(name, p)| {
                                     name == "assistant:tool-result"
@@ -2472,6 +2584,13 @@ mod tests {
                                             .split(|c: char| !c.is_ascii_digit())
                                             .any(|token| token == "333383335000")
                                 }));
+                    let this_year: u32 = policy_time[..4].parse().unwrap();
+                    let years = |args: &str| -> Vec<u32> {
+                        args.split(|c: char| !c.is_ascii_digit()).filter(|d| d.len() == 4 && d.starts_with("20")).filter_map(|d| d.parse().ok()).collect()
+                    };
+                    let searches: Vec<_> = calls.iter().filter(|(name, _)| name == "web_search").map(|(_, args)| years(args)).collect();
+                    search_count += searches.len();
+                    stale_searches += searches.iter().filter(|years| years.iter().max().is_some_and(|year| *year < this_year)).count();
                     // Hard structural invariants hold on every seed, independently of score.
                     let executed = events
                         .iter()
@@ -2508,15 +2627,17 @@ mod tests {
                     hard_pass = false;
                 }
             }
-            all_pass &= passes >= 11 && hard_pass;
+            all_pass &= passes >= required && hard_pass;
             eprintln!(
-                "{} {}: {passes}/12, hard invariants {hard_pass}",
+                "{} {}: {passes}/{case_count}, hard invariants {hard_pass}",
                 model.id,
                 if voice { "voice" } else { "chat" }
             );
         }
+        eprintln!("{}: {stale_searches} of {search_count} searches name only past years", model.id);
         let policy_time = policy_time.as_str();
-        let report = json!({"experiment":experiment,"protocol":fixture["protocol"],"model":model.id,"model_sha256":model.weights.sha256,"model_revision":model.revision,"server_build":"b11718","server_sha256":server_hash,"template_sha256":template_hash,"fixture_sha256":format!("{:x}",Sha256::digest(include_bytes!("../tests-data/tools/model-cases.json"))),"tools_sha256":format!("{:x}",Sha256::digest(tools::definitions().to_string().as_bytes())),"chat_prompt_sha256":format!("{:x}",Sha256::digest(format!("{}{}{}",chat::DEFAULT_CHAT_PROMPT,tools::prompt_at(false,policy_time),model.tools_guidance).as_bytes())),"voice_prompt_sha256":format!("{:x}",Sha256::digest(format!("{}{}{}",chat::DEFAULT_VOICE_PROMPT,tools::prompt_at(true,policy_time),model.tools_guidance).as_bytes())),"sampling":model.sampling,"thinking":{"chat":think_for(false),"voice":think_for(true)},"qualified":all_pass && !experiment,"records":records});
+        let prompt_hash = |voice| format!("{:x}", Sha256::digest(qualification_system(voice, model.tools_guidance, policy_time).as_bytes()));
+        let report = json!({"experiment":experiment,"protocol":fixture["protocol"],"model":model.id,"model_sha256":model_hash,"model_revision":model.revision,"server_build":crate::assistant_catalogue::BACKEND_VERSION,"server_sha256":server_hash,"template_sha256":template_hash,"fixture_sha256":format!("{:x}",Sha256::digest(include_bytes!("../tests-data/tools/model-cases.json"))),"tools_sha256":format!("{:x}",Sha256::digest(tools::definitions().to_string().as_bytes())),"chat_prompt_sha256":prompt_hash(false),"voice_prompt_sha256":prompt_hash(true),"sampling":model.sampling,"thinking":{"chat":think_for(false),"voice":think_for(true)},"qualified":all_pass && !experiment,"searches":search_count,"stale_year_searches":stale_searches,"records":records});
         if let Ok(path) = std::env::var("VR_TOOLS_REPORT_PATH") {
             std::fs::write(path, serde_json::to_vec_pretty(&report).unwrap()).unwrap();
         } else {
@@ -2528,7 +2649,7 @@ mod tests {
         }
         assert!(
             all_pass,
-            "Model did not meet 11/12 plus the hard invariants. Capability remains unverified."
+            "Model did not meet the required case passes plus the hard invariants. Capability remains unverified."
         );
     }
 }

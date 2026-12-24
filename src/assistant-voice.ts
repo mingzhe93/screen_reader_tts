@@ -5,6 +5,7 @@
 // Behaviour, events and manual tests: docs/assistant/conversation.md.
 // The DOM is built with createElement and textContent only.
 
+import { contextWarning, nextContextUse } from "./assistant-context";
 import { ToolTranscript, createThinkingLimit, createToolsToggle, finalAnswer, historyWithNote, renderToolTranscript, toolLimits } from "./assistant-tools";
 import { invoke } from "@tauri-apps/api/tauri";
 import { listen } from "@tauri-apps/api/event";
@@ -32,6 +33,7 @@ import {
 } from "./assistant-turns";
 import type {
   AssistantChatDonePayload,
+  AssistantContextUse,
   AssistantModelInfo,
   AssistantToolCallPayload,
   AssistantToolResultPayload,
@@ -413,6 +415,8 @@ export async function createVoiceMode(options: {
   unavailableReason: () => string;
   sampling: () => AssistantSampling | null;
   model: () => AssistantModelInfo | null;
+  /** The context length the loaded model runs with, or null when none is loaded. */
+  serverCtx: () => number | null;
   onNewChat: () => void;
 }): Promise<VoiceMode> {
   const { mic, log } = options;
@@ -450,6 +454,8 @@ export async function createVoiceMode(options: {
   let watchdog = 0;
   let conversation = 0;
   let conversationId = crypto.randomUUID();
+  /** How full the conversation was when the last answer ended; null for a new conversation. */
+  let contextUse: AssistantContextUse | null = null;
   const pendingMetadata = new Map<string, Exchange>();
 
   // -- DOM ------------------------------------------------------------------
@@ -483,10 +489,13 @@ export async function createVoiceMode(options: {
   const transcriptEmpty = h("p", "assistant-empty", "Your conversation appears here. It stays on this computer and is cleared when you close VoiceReader.");
   transcriptList.appendChild(transcriptEmpty);
   const newChatBtn = button("New chat", "btn btn-ghost btn-sm", () => options.onNewChat());
+  const contextLine = h("p", "caption assistant-context-notice is-hidden");
+  contextLine.setAttribute("role", "status");
   const transcript = h(
     "section",
     "assistant-voice-transcript",
     h("div", "assistant-vt-head", h("h2", "assistant-vt-title", "Transcript"), newChatBtn),
+    contextLine,
     transcriptList,
   );
   transcript.setAttribute("aria-label", "Voice conversation transcript");
@@ -582,6 +591,9 @@ export async function createVoiceMode(options: {
     const showError = !!error && state.text !== error;
     errorLine.textContent = error;
     errorLine.classList.toggle("is-hidden", !showError);
+    const longTalk = contextWarning(contextUse, "conversation", options.serverCtx());
+    contextLine.textContent = longTalk ?? "";
+    contextLine.classList.toggle("is-hidden", !longTalk);
     // After a failure the toggle shows off; ticking it again retries.
     autoBox.checked = autoPref && !autoFailed;
     const autoText = autoFailed ? `Automatic sending stopped: ${autoFailed} The talk button works as usual.` : "";
@@ -1034,6 +1046,8 @@ export async function createVoiceMode(options: {
     exchange.finalRound = payload.final_round ?? answerRound(exchange);
     exchange.answer = finalAnswer(exchange.rounds, payload);
     exchange.historyNote = payload.history_note ?? "";
+    contextUse = nextContextUse(contextUse, payload);
+    render();
     exchange.tools.addSources(payload.sources);
     if (!current) {
       const mark = exchange.status === "interrupted" ? INTERRUPTED_MARK : STOPPED_MARK;
@@ -1045,7 +1059,7 @@ export async function createVoiceMode(options: {
   await listen<AssistantToolCallPayload>("assistant:tool-call", ({ payload }) => {
     if (!active || payload.request_id !== active.requestId) return;
     active.exchange.tools.call(payload);
-    active.phase = payload.name === "web_search" ? "Searching…" : payload.name === "fetch_page" ? "Opening page…" : payload.name === "get_weather" ? "Checking weather…" : payload.name === "run_python" ? "Running code…" : "Using tools…";
+    active.phase = payload.name === "web_search" ? "Searching…" : payload.name === "fetch_page" ? "Opening page…" : payload.name === "get_weather" ? "Checking weather…" : payload.name === "get_time" ? "Checking the time…" : payload.name === "run_python" ? "Running code…" : "Using tools…";
     scheduleExchange(active.exchange); render();
   });
   await listen<AssistantToolResultPayload>("assistant:tool-result", ({ payload }) => {
@@ -1235,6 +1249,7 @@ export async function createVoiceMode(options: {
       error = "";
       for (const exchange of exchanges) if (exchange.frame) cancelAnimationFrame(exchange.frame);
       exchanges.length = 0;
+      contextUse = null;
       transcriptList.replaceChildren(transcriptEmpty);
       if (entered && autoOn() && mic.state === "open") void applyAuto(true);
       render();

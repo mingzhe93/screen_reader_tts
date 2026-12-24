@@ -1,5 +1,8 @@
 # Runtime tool plugins: future implementation plan
 
+> Update, 2026-12-24: MCP is not planned, and customizable tools are being discussed for v0.4.0 in
+> [next-assistant-plan.md](next-assistant-plan.md). This document is kept for its safety rules.
+
 Status: **planning only**, 2026-10-19. I chose to plan this system now and implement it later. It is not part of the current built-in tool refactor, and there is no runtime plugin loader or chat-based installer yet. No release version is assigned. Recommendations below are proposals, not decisions I have already accepted.
 
 ## Goal and agreed direction

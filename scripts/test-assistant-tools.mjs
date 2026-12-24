@@ -134,7 +134,12 @@ function findSwitch(menu, label) {
 async function changeSwitch(menu, label, value) { const control = findSwitch(menu, label); control.checked = value; control.trigger('change'); await tick(); }
 await check('legacy mode booleans migrate, explicit selection stays granular and unknown names are dropped', () => {
   storage.clear(); storage.set('voicereader.assistant.tools.consent', 'true'); storage.set('voicereader.assistant.tools.chat', 'true');
-  assert.deepEqual(T.savedToolSelection('chat'), ['web_search', 'fetch_page', 'get_weather', 'run_python']);
+  assert.deepEqual(T.savedToolSelection('chat'), ['web_search', 'fetch_page', 'get_weather', 'get_time', 'run_python']);
+  // An update adds get_time only where every earlier tool was on, and switching it off lasts.
+  storage.set('voicereader.assistant.tools.selection.chat', '["web_search","fetch_page","get_weather","run_python"]');
+  assert.ok(T.savedToolSelection('chat').includes('get_time'));
+  storage.set('voicereader.assistant.tools.known.chat', '["web_search","fetch_page","get_weather","get_time","run_python"]');
+  assert.ok(!T.savedToolSelection('chat').includes('get_time'));
   storage.set('voicereader.assistant.tools.selection.chat', '["get_weather","unknown","get_weather"]');
   assert.deepEqual(T.savedToolSelection('chat'), ['get_weather']);
   storage.set('voicereader.assistant.tools.selection.chat', '[]'); assert.deepEqual(T.savedToolSelection('chat'), []);
@@ -154,7 +159,7 @@ await check('opening Tools only opens the menu; first enabling needs consent; we
   assert.equal(calls.some(c => c.name === 'assistant_tools_install'), false);
   assert.equal(findSwitch(chat, 'All Chat tools').indeterminate, true);
   await changeSwitch(chat, 'All Chat tools', true);
-  assert.equal(chat.selection().length, 4); assert.equal(findSwitch(chat, 'All Chat tools').checked, true);
+  assert.equal(chat.selection().length, 5); assert.equal(findSwitch(chat, 'All Chat tools').checked, true);
   await changeSwitch(chat, 'All Chat tools', false); assert.deepEqual(chat.selection(), []);
 });
 await check('declined consent and failed Python install preserve the prior selection', async () => {
@@ -208,7 +213,8 @@ await check('switching to DuckDuckGo asks before deleting the saved Brave key', 
 let subscriber;
 const mic = { state: 'closed', async open() { this.state = 'open'; }, async close() { this.state = 'closed'; }, async setAuto() {}, subscribe(s) { subscriber = s; }, async cancel() {}, async begin() { return 7; }, async end() {} };
 storage.set('voicereader.assistant.autosend', 'true');
-const voice = await T.createVoiceMode({ mic, log() {}, unavailableReason: () => '', sampling: () => null, model: () => ({ tools: true }), onNewChat() {} });
+let serverCtx = 10000;
+const voice = await T.createVoiceMode({ mic, log() {}, unavailableReason: () => '', sampling: () => null, model: () => ({ tools: true }), serverCtx: () => serverCtx, onNewChat() {} });
 voice.setEntered(true); await tick();
 async function ask(id, text) { subscriber.turn(id, 'started'); subscriber.final(id, text); await tick(); return calls.filter(c => c.name === 'assistant_voice_respond').at(-1).args; }
 let request = await ask(1, 'What is new?');
@@ -271,6 +277,28 @@ await check('New chat clears the exact conversation allowlist and rejects old ev
   response = { job_id: 'job3', dropped_messages: 0 };
   const next = await ask(3, 'Hello again');
   assert.notEqual(next.conversationId, previous.conversationId); assert.equal(next.messages.length, 1);
+});
+await check('a voice conversation that is 80% full says so until New chat, and only under the same context length', async () => {
+  response = { job_id: 'job-long', dropped_messages: 0 };
+  const r = await ask(30, 'A long one');
+  const notice = voice.view.querySelectorAll('.assistant-context-notice')[0];
+  assert.ok(notice && notice.classList.contains('is-hidden'), 'no notice while there is room');
+  emit('assistant:chat-done', { request_id: r.requestId, final_text: 'Short.', context: { tokens: 7900, ctx_size: 10000 } });
+  emit('assistant:voice-ended', { request_id: r.requestId, job_id: 'job-long', reason: 'done' });
+  assert.ok(notice.classList.contains('is-hidden'), '79% is still fine');
+  response = { job_id: 'job-long2', dropped_messages: 0 };
+  const r2 = await ask(31, 'And another');
+  emit('assistant:chat-done', { request_id: r2.requestId, final_text: 'Short.', context: { tokens: 8100, ctx_size: 10000 } });
+  emit('assistant:voice-ended', { request_id: r2.requestId, job_id: 'job-long2', reason: 'done' });
+  assert.ok(!notice.classList.contains('is-hidden'), '81% shows the notice');
+  assert.match(notice.textContent, /This conversation is getting long \(81% full\)/);
+  assert.match(notice.textContent, /start a new chat/);
+  serverCtx = 32768; voice.refresh(); await tick();
+  assert.ok(notice.classList.contains('is-hidden'), 'a count from another context length no longer applies');
+  serverCtx = 10000; voice.refresh(); await tick();
+  assert.ok(!notice.classList.contains('is-hidden'));
+  voice.newConversation(); await tick();
+  assert.ok(notice.classList.contains('is-hidden'), 'New chat clears it');
 });
 await check('Voice tools menu forwards the selected subset independently from Chat', async () => {
   voice.newConversation(); await tick();

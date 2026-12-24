@@ -6,12 +6,11 @@
 import { invoke } from "@tauri-apps/api/tauri";
 import { listen } from "@tauri-apps/api/event";
 import { button, errorText, h, megabytes } from "./assistant-dom";
-import { fitDot, gigabytes, memoryBadge, memoryFit } from "./assistant-format";
+import { fitDot, gigabytes, memoryBadge, memoryFit, TIER_LABELS } from "./assistant-format";
 import { ensureHardware, noteBackendInstalled, onHardware } from "./assistant-hardware";
 import { makeConfirmButton } from "./confirm-button";
 import type { AssistantDownloadProgressPayload, AssistantHardware, AssistantModelInfo, AssistantStatus } from "./types";
 
-const TIER_LABELS = { small: "Small", mid: "Mid", "mid-high": "Mid-high", large: "Large" } as const;
 /** The context the Models page judges memory fit at: the page's default. */
 const FIT_CTX = 32768;
 
@@ -53,7 +52,12 @@ export async function initAssistantModels(options: Options): Promise<void> {
       progressText.textContent = "Starting download…";
       return;
     }
-    if (progress.total > 0) {
+    const verifying = progress.verifying;
+    if (verifying && verifying.total > 0) {
+      const percent = Math.min(100, (verifying.done / verifying.total) * 100);
+      progressBar.value = percent;
+      progressText.textContent = `Verifying ${progress.file}: ${megabytes(verifying.done)} of ${megabytes(verifying.total)} MB (${Math.floor(percent)}%)`;
+    } else if (progress.total > 0) {
       const percent = Math.min(100, (progress.downloaded / progress.total) * 100);
       progressBar.value = percent;
       progressText.textContent = `${progress.file}: ${megabytes(progress.downloaded)} of ${megabytes(progress.total)} MB (${Math.floor(percent)}%)`;
@@ -111,7 +115,7 @@ export async function initAssistantModels(options: Options): Promise<void> {
       memoryBadge(model),
     );
     if (hardware && model.memory) title.append(fitDot(memoryFit(model.memory, FIT_CTX, hardware), "At 32K context"));
-    if (hardware && hardware.recommended_tier === model.tier) {
+    if (hardware && hardware.recommended_model === model.id) {
       const badge = h("span", "badge badge-accent badge-hint", "Recommended");
       badge.title = hardware.reason;
       badge.setAttribute("aria-label", `Recommended: ${hardware.reason}`);

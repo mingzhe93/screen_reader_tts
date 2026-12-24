@@ -4,3 +4,4 @@ export { default as web_search } from "./web-search";
 export { default as fetch_page } from "./fetch-page";
 export { default as get_weather } from "./weather";
 export { default as run_python } from "./python";
+export { default as get_time } from "./time";

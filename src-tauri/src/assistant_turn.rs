@@ -60,7 +60,9 @@ pub(crate) struct TurnDetectorConfig {
 
 impl Default for TurnDetectorConfig {
     fn default() -> Self {
-        Self { vad_threshold: 0.5, min_speech_ms: 250, pause_ms: 300, complete_threshold: 0.5, max_pause_ms: 2000 }
+        // pause_ms 500: a breath under half a second never reaches Smart Turn. 300 ms ended a turn
+        // on a real breath; 1000 ms felt unresponsive (both 2026-10-22).
+        Self { vad_threshold: 0.5, min_speech_ms: 250, pause_ms: 500, complete_threshold: 0.5, max_pause_ms: 2000 }
     }
 }
 
@@ -696,6 +698,11 @@ mod tests {
         ms_to_samples(ms).div_ceil(VAD_FRAME)
     }
 
+    /// The pause at which Smart Turn is first asked; the tests follow the default.
+    fn pause_ms() -> u32 {
+        TurnDetectorConfig::default().pause_ms
+    }
+
     #[test]
     fn speech_starts_only_after_min_speech() {
         let (mut detector, _) = fake_detector(&[]);
@@ -725,7 +732,7 @@ mod tests {
     fn complete_turn_ends_after_pause() {
         let (mut detector, classifier) = fake_detector(&[0.8]);
         detector.push(&speech(20)).unwrap();
-        let pause_frames = frames_for(300);
+        let pause_frames = frames_for(pause_ms());
         assert!(detector.push(&silence(pause_frames - 1)).unwrap().is_empty());
         assert!(classifier.calls.lock().unwrap().is_empty(), "asked before pause_ms");
         assert_eq!(detector.push(&silence(1)).unwrap(), vec![TurnEvent::EndOfTurn { probability: 0.8 }]);
@@ -740,9 +747,9 @@ mod tests {
     fn incomplete_turn_keeps_listening_and_asks_again() {
         let (mut detector, classifier) = fake_detector(&[0.2, 0.3, 0.9]);
         detector.push(&speech(20)).unwrap();
-        let first = frames_for(300);
-        let second = frames_for(600);
-        let third = frames_for(900);
+        let first = frames_for(pause_ms());
+        let second = frames_for(pause_ms() + REASK_MS);
+        let third = frames_for(pause_ms() + 2 * REASK_MS);
         assert!(detector.push(&silence(first)).unwrap().is_empty());
         assert_eq!(classifier.calls.lock().unwrap().len(), 1);
         assert!(detector.push(&silence(second - first)).unwrap().is_empty());
@@ -759,8 +766,11 @@ mod tests {
         let limit = frames_for(2000);
         assert!(detector.push(&silence(limit - 1)).unwrap().is_empty());
         assert_eq!(detector.push(&silence(1)).unwrap(), vec![TurnEvent::EndOfTurn { probability: 0.0 }]);
-        // Asked at 300, 600, ... 1800 ms of pause: six times.
-        assert_eq!(classifier.calls.lock().unwrap().len(), 6);
+        // Asked at pause_ms, then every REASK_MS, up to and including the max_pause_ms check
+        // (which asks before it ends the turn).
+        let config = TurnDetectorConfig::default();
+        let asks = ((config.max_pause_ms - config.pause_ms) / REASK_MS + 1) as usize;
+        assert_eq!(classifier.calls.lock().unwrap().len(), asks);
     }
 
     #[test]
@@ -768,10 +778,10 @@ mod tests {
         let (mut detector, classifier) = fake_detector(&[0.1, 0.9]);
         detector.push(&speech(20)).unwrap();
         // First pause: asked once, incomplete.
-        assert!(detector.push(&silence(frames_for(300) + 2)).unwrap().is_empty());
+        assert!(detector.push(&silence(frames_for(pause_ms()) + 2)).unwrap().is_empty());
         // Speech resumes: no event, and the pause timer restarts.
         assert!(detector.push(&speech(5)).unwrap().is_empty());
-        assert!(detector.push(&silence(frames_for(300) - 1)).unwrap().is_empty());
+        assert!(detector.push(&silence(frames_for(pause_ms()) - 1)).unwrap().is_empty());
         assert_eq!(classifier.calls.lock().unwrap().len(), 1);
         assert_eq!(detector.push(&silence(1)).unwrap(), vec![TurnEvent::EndOfTurn { probability: 0.9 }]);
         // The second ask saw the whole turn, including the first pause and the new speech.
@@ -799,16 +809,16 @@ mod tests {
         let (mut detector, classifier) = fake_detector(&[0.9]);
         detector.push(&silence(100)).unwrap();
         detector.push(&speech(400)).unwrap();
-        detector.push(&silence(frames_for(300))).unwrap();
+        detector.push(&silence(frames_for(pause_ms()))).unwrap();
         assert_eq!(classifier.calls.lock().unwrap().clone(), vec![WINDOW_SAMPLES]);
 
         let (mut detector, classifier) = fake_detector(&[0.9]);
         detector.push(&silence(100)).unwrap();
         detector.push(&speech(10)).unwrap();
-        detector.push(&silence(frames_for(300))).unwrap();
+        detector.push(&silence(frames_for(pause_ms()))).unwrap();
         // Pre-roll: the last 500 ms before speech, rounded to whole frames.
         let pre_roll = ms_to_samples(PRE_SPEECH_MS);
-        assert_eq!(classifier.calls.lock().unwrap().clone(), vec![pre_roll + (10 + frames_for(300)) * VAD_FRAME]);
+        assert_eq!(classifier.calls.lock().unwrap().clone(), vec![pre_roll + (10 + frames_for(pause_ms())) * VAD_FRAME]);
     }
 
     #[test]

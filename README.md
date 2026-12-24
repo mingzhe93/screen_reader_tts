@@ -1,15 +1,15 @@
 # VoiceReader
 
-Version 0.3.0. A desktop app for reading highlighted text aloud, transcribing speech with speaker labels, and talking with an optional local AI assistant.
+Version 0.3.1. A desktop app for reading highlighted text aloud, transcribing speech with speaker labels, and talking with an optional local AI assistant.
 
-**Release preparation (2026-10-19):** I have tested and accepted the Assistant, tools and updated UI on Apple Silicon macOS. I have since tested the v0.3.0 features on Windows and they work (2026-10-20). This README describes the current source; the published v0.2.3 packages do not include the Assistant.
+**v0.3.1** updates the Assistant: Gemma 4 E2B, E4B, 12B and 26B A4B plus Inkling 2 Mini (MiniCPM-V and MiMo-V2.6 are removed), llama.cpp v1.2.0, a time tool, better web page reading, search failures that say why, and searches that use the current year. Automatic turn detection waits 0.5 s of silence before it judges the end of a turn, the check after a model download shows progress and can be cancelled, and a chat shows a notice when it is 80% full. v0.3.0 is the previous release.
 
 - **Read aloud.** Highlight text in any app, press a hotkey, and hear it spoken. The voices are open-weight text-to-speech models, with voice cloning from a short clip.
 - **Transcribe.** Record from the microphone, or pick a recording, and get a transcript that labels who spoke. It tells up to 8 speakers apart. English only.
 - **Assistant.** Chat by typing or dictating, attach images, or have a spoken conversation. VoiceReader downloads and manages llama.cpp and a chosen model; neither is bundled with the default app.
 - **Optional tools.** Search the web, read permitted pages, check weather or run isolated Python calculations. Chat and Voice each have a Tools menu with individual switches and tool-specific settings.
 - **Local inference.** TTS, transcription and Assistant inference run on your computer. Tools are off by default. Enabling internet tools sends their searches, page requests or locations to the relevant services; Python calculations stay local.
-- **Platforms.** Read-aloud and transcription support Windows and macOS (Apple Silicon, macOS 14 or newer). The v0.3.0 Assistant is tested on macOS and Windows. Audio8 GPU decoding uses DirectML on Windows and native WebGPU/Metal on Apple Silicon macOS. The FP32 Metal decoder has passed listening and waveform checks on an M2 Max. On Linux the hotkey flow does not work (see [Platform status](#platform-status)).
+- **Platforms.** Read-aloud and transcription support Windows and macOS (Apple Silicon, macOS 14 or newer). The v0.3.0 Assistant was tested on macOS and Windows; the v0.3.1 models, engine and time tool have been tested on Windows only. Audio8 GPU decoding uses DirectML on Windows and native WebGPU/Metal on Apple Silicon macOS. The FP32 Metal decoder has passed listening and waveform checks on an M2 Max. On Linux the hotkey flow does not work (see [Platform status](#platform-status)).
 - **Stack.** A Tauri 1.x desktop app: a Vite/TypeScript frontend and a Rust backend.
 
 ## How to use
@@ -18,7 +18,7 @@ Version 0.3.0. A desktop app for reading highlighted text aloud, transcribing sp
    - **macOS (Apple Silicon):** the macOS arm64 portable ZIP.
    - **Windows (x64):** the Windows x64 portable ZIP.
 
-   Filenames can include the version; follow the asset names in that release. The Assistant instructions below require a v0.3.0 build.
+   Filenames can include the version; follow the asset names in that release. The Assistant instructions below are for v0.3.1.
 2. Extract the ZIP and open VoiceReader. On macOS, open `VoiceReader.app` and allow **Accessibility** access in System Settings > Privacy & Security so it can read highlighted text. Allow **Microphone** access when prompted if you want to record.
 3. To read text aloud, **highlight text in another app and press the hotkey** shown on the Read aloud page. The defaults are **Ctrl+Shift+S on macOS** and **Alt+S on Windows**. Keep the source app focused when you press it. Kyutai's English voices are included, and a floating toolbar appears while reading.
 4. For **Chinese text**, first open **Models** and download **Audio8 TTS**, then select Audio8 on the Read aloud page. On Apple Silicon macOS, Auto benchmarks CPU against Metal decoding; you can also select GPU or CPU in Settings.
@@ -79,13 +79,14 @@ Open the wrench **Tools** button in Chat or Voice. Each mode remembers its own s
 | Web search | Find current information through DuckDuckGo, or Brave when a key is saved. | Provider, Brave Search API key and timeout. DuckDuckGo needs no key. |
 | Read web pages | Read public HTML/text pages from links I share or that a search returns. | Page timeout. Other URLs are not automatically granted access. |
 | Weather | Current conditions and today's forecast for a named city, from Open-Meteo. | Weather timeout. Results include the resolved location, Celsius temperatures and attribution. |
+| Time | The current time, here or in another city. | Time timeout. Only places the app does not know are looked up, at Open-Meteo. |
 | Python | Local standard-library calculations in a WebAssembly sandbox. | Timeout and optional runtime Download/Delete; approximately 15 MB downloaded, 41 MB installed. No network, package installation or writable host files. |
 
 All tool settings live on the **Assistant page**, including the shared round limit under Advanced. Tool selections are separate between modes; provider, key and limits are shared. Changes apply to the next message. Enabling only network tools does not download Python; enabling Python or All tools prepares its runtime. The first enable explains the internet access and optional download before asking for consent.
 
 The Brave key is stored in plain text in the app settings file, as disclosed beside its field. It is not included in model messages or returned to the page. Tool calls, results and sources appear in Chat and the Voice transcript. Stop cancels generation, tools, pending speech and playback together.
 
-Gemma E4B, Gemma 12B and MiMo passed the pinned tool qualification checks. MiMo needs two things the app does for it: extra tool guidance appended to the tools policy, and Chat's Think toggle on (its default). MiniCPM did not qualify, so it shows a reliability warning that can be overridden; it is the least reliable with tools, mostly in Voice. Qualification is evidence for these tested models and prompts, not a guarantee for every question; see [reports and limits](docs/benchmarks/assistant-tools/README.md).
+All five catalogue models passed the pinned tool qualification checks. E2B and E4B need one thing the app does for them: a short paragraph of extra tool guidance appended to the tools policy (without it, Voice answers "I can search the web" instead of searching, or makes up the weather). With Voice reasoning switched on, E2B sometimes runs Python for a simple sum. A model that does not qualify shows a reliability warning that can be overridden. Qualification is evidence for these tested models and prompts, not a guarantee for every question; see [reports and limits](docs/benchmarks/assistant-tools/README.md).
 
 Conversations stay in memory for the current session; there is no saved history or persistent personal memory. The microphone is shared with Transcribe, so a meeting transcription and Assistant voice input cannot run together. The initial voice mode takes turns rather than listening through the spoken answer; there is no wake word or voice barge-in. Custom GGUF imports, external model APIs and chat-created runtime plugins remain planned. See the [Assistant guide](docs/assistant/README.md) and [future plugin plan](docs/assistant/tool-plugins-plan.md).
 
@@ -115,20 +116,25 @@ Notes on the table:
 
 Downloads below include the quantized language model and its image projector; they are separate from the small llama.cpp backend download. Sizes are rounded decimal GB, not RAM requirements. Longer context uses more memory; use the in-app estimate for the selected context length. Model licences and usage terms are on the linked repository cards.
 
-| Model repository | Approx. download | Maximum context | Tool qualification |
-|---|---|---|---|
-| [MiniCPM-V 4.7 1B](https://huggingface.co/openbmb/MiniCPM-V-4.7-1B-gguf) | 1.8 GB | 256K | Not qualified: 11/12 Chat and Voice on the official seeds, but 3 of 6 and 2 of 6 on fresh seeds for two Voice cases; always thinks when tools are on; warning/override |
-| [Gemma 4 E4B](https://huggingface.co/unsloth/gemma-4-E4B-it-GGUF) | 6.1 GB | 128K | Passed: 12/12 Chat, 11/12 Voice prompts |
-| [MiMo-V2.6 9B](https://huggingface.co/bartowski/MiMo-V2.6-Distill-Qwen-9B-GGUF) | 6.8 GB | 256K | Passed: 12/12 in both prompt modes, with its tool guidance and Chat thinking on |
-| [Gemma 4 12B](https://huggingface.co/unsloth/gemma-4-12b-it-GGUF) | 7.5 GB | 256K | Passed: 12/12 in both prompt modes |
+| Model repository | Approx. download | Memory at 32K | Maximum context | Tool qualification |
+|---|---|---|---|---|
+| [Gemma 4 E2B](https://huggingface.co/unsloth/gemma-4-E2B-it-GGUF) | 4.2 GB | 4.7 GiB | 128K | Passed: 14/14 Chat, 14/14 Voice, with its tool guidance |
+| [Gemma 4 E4B QAT](https://huggingface.co/unsloth/gemma-4-E4B-it-qat-GGUF) | 5.2 GB | 6.1 GiB | 128K | Passed: 14/14 Chat, 14/14 Voice, with its tool guidance |
+| [Gemma 4 12B QAT](https://huggingface.co/unsloth/gemma-4-12b-it-qat-GGUF) | 6.9 GB | 8.3 GiB | 256K | Passed: 14/14 Chat, 14/14 Voice |
+| [Gemma 4 26B A4B QAT](https://huggingface.co/unsloth/gemma-4-26B-A4B-it-qat-GGUF) | 15.4 GB | 16.0 GiB | 256K | Passed: 14/14 Chat, 14/14 Voice |
+| [Inkling 2 Mini](https://huggingface.co/unsloth/Inkling-2-Mini-GGUF) | 18.3 GB | 18.7 GiB | 1M | Passed: 14/14 Chat, 14/14 Voice. Always reasons first, so Voice answers start later |
 
-These are recorded-tool tests with three seeds per case, thinking off and pinned model/backend/prompt revisions. They do not measure microphone recognition or TTS quality. The app defaults to 32K context. Model files and backend archives are pinned and hash-verified; the backend version is tied to the VoiceReader release. No model download starts automatically.
+QAT means quantization-aware training: the model was trained knowing its weights would be stored in 4 bits, so less is lost than when a finished model is compressed. When you download a newer version of a model, the app removes the older one.
+
+MiniCPM-V 4.7 1B and MiMo-V2.6 9B were offered in v0.3.0 and are not in the catalogue any more. Files already downloaded for them stay on disk, unlisted, in the `assistant/models/` folder of the app data folder, and can be deleted by hand.
+
+These are recorded-tool tests with three seeds per case, the app defaults (Chat thinks, Voice does not) and pinned model/backend/prompt revisions. They do not measure microphone recognition or TTS quality. The app defaults to 32K context. Model files and backend archives are pinned and hash-verified; the backend version is tied to the VoiceReader release. No model download starts automatically.
 
 Runtimes the models run on:
 
 - [ONNX Runtime](https://github.com/microsoft/onnxruntime) runs Audio8 and the transcription models. The app loads its shared library at run time; `scripts/fetch-onnxruntime.js` downloads it. Apple Silicon builds also fetch a native WebGPU plugin with `scripts/fetch-webgpu-macos.js`.
 - [`pocket-tts`](https://github.com/babybirdprd/pocket-tts) is the Rust crate that runs Kyutai Pocket TTS.
-- [llama.cpp](https://github.com/ggml-org/llama.cpp) runs the optional Assistant as an app-managed loopback server; v0.3.0 pins build `b11718`. It is downloaded from Models, not bundled.
+- [llama.cpp](https://github.com/ggml-org/llama.cpp) runs the optional Assistant as an app-managed loopback server; v0.3.1 pins v1.2.0 (build `b13368`; v0.3.0 used `b11718`). It is downloaded from Models, not bundled.
 - Wasmtime/WASI runs the optional CPython calculation sandbox inside the Rust process; its Python files are downloaded only when requested.
 - [`parakeet-rs`](https://github.com/altunenes/parakeet-rs) is the Rust crate that runs the transcription models. A patched copy is vendored in `src-tauri/vendor/parakeet-rs` (see Licence).
 
@@ -171,7 +177,7 @@ The Base build includes native Metal decoding on Apple Silicon macOS from v0.2.3
 - Transcription speed has been measured on a desktop CPU only; a laptop CPU has not been measured.
 - The Assistant catalogue is curated; API providers, custom GGUF imports, persistent history and runtime plugins are not available yet.
 - Automatic turn detection is experimental, and there is no echo cancellation. Headphones help prevent the end of a spoken answer leaking into the next microphone turn.
-- Model memory estimates do not yet include the additional ASR/TTS allowance. Hash verification after a large download has no progress indicator and cannot currently be cancelled.
+- Model memory estimates do not yet include the additional ASR/TTS allowance.
 - A search provider can block requests or return a CAPTCHA; the app reports the failure. I have tested a live Brave key and the Windows Assistant paths, and they work. Open-Meteo's free service is used for this non-commercial distribution.
 
 ## Development setup (Base build)
@@ -315,7 +321,7 @@ Build helpers use Python; users do not need Python, Node or Rust installed. Opti
 The macOS configuration targets macOS 14 or newer. Build on Apple Silicon for an arm64
 release; Intel and universal releases need separate build and runtime verification.
 
-The output is `src-tauri/target/release/bundle/portable/VoiceReader_0.3.0_macos_arm64_portable.zip`
+The output is `src-tauri/target/release/bundle/portable/VoiceReader_0.3.1_macos_arm64_portable.zip`
 on Apple Silicon. Extract it and open `VoiceReader.app`; moving it to Applications is optional.
 The entire `.app` must stay together. Settings, saved voices and downloaded models go
 under your application data directory, so portable here means no installer,

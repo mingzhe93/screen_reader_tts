@@ -2,7 +2,8 @@
 //! verified against a pinned size and SHA-256.
 
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
+use std::sync::Arc;
 use std::time::Instant;
 
 use anyhow::{anyhow, Context, Result};
@@ -149,12 +150,22 @@ impl std::fmt::Display for DownloadCancelled {
 
 impl std::error::Error for DownloadCancelled {}
 
+/// What [`download_verified_file`] is doing, for its progress callback.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum DownloadStage {
+    /// Bytes of this file received so far.
+    Downloading(u64),
+    /// Hashing the file: `done` of `total` bytes read. A multi-GB model takes seconds.
+    Verifying { done: u64, total: u64 },
+}
+
 /// Downloads `url` to `target`, which only ever appears after its SHA-256 matched
 /// `expected_sha256`. Data goes to `<target>.part` first and a later call resumes it with an
 /// HTTP range request. A `target` that already exists is hashed: it is kept if it matches and
-/// deleted and downloaded again otherwise. `on_progress(downloaded)` reports bytes of this
-/// file, at most every 250 ms plus once at the start and end. `cancel` is checked at least
-/// every 250 ms, both while waiting for the response and while data arrives.
+/// deleted and downloaded again otherwise. `on_progress` reports the stage of this file, at
+/// most every 250 ms plus once at the start and end of each. `cancel` is checked at least
+/// every 250 ms, while waiting for the response, while data arrives and while hashing. A
+/// download cancelled during hashing keeps its `.part` file, so the next attempt only hashes.
 pub(crate) async fn download_verified_file<F>(
     client: &Client,
     url: &str,
@@ -165,20 +176,18 @@ pub(crate) async fn download_verified_file<F>(
     mut on_progress: F,
 ) -> Result<()>
 where
-    F: FnMut(u64),
+    F: FnMut(DownloadStage),
 {
     use std::io::Write;
 
     let name = file_label(target);
     if let Ok(meta) = std::fs::metadata(target) {
-        let verified = meta.len() == expected_size && {
-            let (path, expected) = (target.to_path_buf(), expected_sha256.trim().to_string());
-            tokio::task::spawn_blocking(move || sha256_file(&path).map(|actual| actual.eq_ignore_ascii_case(&expected)))
-                .await
-                .map_err(|err| anyhow!("Verifying {name} failed: {err}"))??
-        };
+        let verified = meta.len() == expected_size
+            && sha256_reporting(target, cancel, |done, total| on_progress(DownloadStage::Verifying { done, total }))
+                .await?
+                .eq_ignore_ascii_case(expected_sha256.trim());
         if verified {
-            on_progress(expected_size);
+            on_progress(DownloadStage::Downloading(expected_size));
             return Ok(());
         }
         std::fs::remove_file(target)
@@ -229,7 +238,7 @@ where
             .truncate(!resuming)
             .open(&part_path)
             .with_context(|| format!("Failed to open {}", part_path.display()))?;
-        on_progress(have);
+        on_progress(DownloadStage::Downloading(have));
         let mut last_emit = Instant::now();
         loop {
             if cancel.load(Ordering::SeqCst) {
@@ -255,7 +264,7 @@ where
             }
             if last_emit.elapsed() >= Duration::from_millis(250) {
                 last_emit = Instant::now();
-                on_progress(have);
+                on_progress(DownloadStage::Downloading(have));
             }
         }
         output
@@ -268,12 +277,10 @@ where
             "Download of {name} is incomplete ({have} of {expected_size} bytes). Try again to resume."
         ));
     }
-    // Hashing several GB takes seconds, so keep it off the async worker threads.
-    let (part, final_target, expected) = (part_path.clone(), target.to_path_buf(), expected_sha256.to_string());
-    tokio::task::spawn_blocking(move || finalize_part_file(&part, &final_target, &expected))
-        .await
-        .map_err(|err| anyhow!("Verifying {name} failed: {err}"))??;
-    on_progress(expected_size);
+    // Hashing several GB takes seconds: off the async worker threads, with progress and cancel.
+    let actual = sha256_reporting(&part_path, cancel, |done, total| on_progress(DownloadStage::Verifying { done, total })).await?;
+    install_verified_part(&part_path, target, &actual, expected_sha256)?;
+    on_progress(DownloadStage::Downloading(expected_size));
     Ok(())
 }
 
@@ -285,7 +292,14 @@ pub(crate) fn part_path(target: &Path) -> PathBuf {
 }
 
 /// Lowercase hex SHA-256 of a file, read in 1 MiB blocks.
+#[cfg(test)]
 pub(crate) fn sha256_file(path: &Path) -> Result<String> {
+    sha256_file_interruptible(path, &AtomicU64::new(0), &AtomicBool::new(false))
+}
+
+/// [`sha256_file`] that publishes the bytes read so far in `done` and stops with
+/// [`DownloadCancelled`] once `stop` is set. Checked once per 1 MiB block.
+fn sha256_file_interruptible(path: &Path, done: &AtomicU64, stop: &AtomicBool) -> Result<String> {
     use sha2::{Digest, Sha256};
     use std::io::Read;
 
@@ -293,6 +307,9 @@ pub(crate) fn sha256_file(path: &Path) -> Result<String> {
     let mut hasher = Sha256::new();
     let mut buffer = vec![0u8; 1 << 20];
     loop {
+        if stop.load(Ordering::SeqCst) {
+            return Err(DownloadCancelled.into());
+        }
         let read = file
             .read(&mut buffer)
             .with_context(|| format!("Failed to read {}", path.display()))?;
@@ -300,15 +317,67 @@ pub(crate) fn sha256_file(path: &Path) -> Result<String> {
             break;
         }
         hasher.update(&buffer[..read]);
+        done.fetch_add(read as u64, Ordering::SeqCst);
     }
     Ok(hasher.finalize().iter().map(|byte| format!("{byte:02x}")).collect())
 }
 
-/// Moves a fully downloaded `part` to `target` if its SHA-256 equals `expected_sha256`
-/// (case-insensitive hex). On a mismatch the part file is deleted and `target` is untouched.
+/// Sets the flag when dropped, so abandoning a hash (the caller's future was dropped) stops
+/// the blocking thread at its next block instead of reading the rest of a multi-GB file.
+struct StopOnDrop(Arc<AtomicBool>);
+
+impl Drop for StopOnDrop {
+    fn drop(&mut self) {
+        self.0.store(true, Ordering::SeqCst);
+    }
+}
+
+/// Hashes `path` on a blocking thread and calls `report(done, total)` about every 250 ms,
+/// plus once at the start and end. Setting `cancel` stops it within one block (1 MiB) with
+/// [`DownloadCancelled`].
+async fn sha256_reporting(path: &Path, cancel: &AtomicBool, mut report: impl FnMut(u64, u64)) -> Result<String> {
+    if cancel.load(Ordering::SeqCst) {
+        return Err(DownloadCancelled.into());
+    }
+    let total = std::fs::metadata(path)
+        .with_context(|| format!("Failed to read {}", path.display()))?
+        .len();
+    let done = Arc::new(AtomicU64::new(0));
+    let stop = StopOnDrop(Arc::new(AtomicBool::new(false)));
+    let mut task = tokio::task::spawn_blocking({
+        let (path, done, stop) = (path.to_path_buf(), done.clone(), stop.0.clone());
+        move || sha256_file_interruptible(&path, &done, &stop)
+    });
+    report(0, total);
+    loop {
+        match tokio::time::timeout(Duration::from_millis(250), &mut task).await {
+            Ok(joined) => {
+                let digest = joined.map_err(|err| anyhow!("Verifying {} failed: {err}", file_label(path)))??;
+                report(total, total);
+                return Ok(digest);
+            }
+            Err(_) => {
+                if cancel.load(Ordering::SeqCst) {
+                    stop.0.store(true, Ordering::SeqCst);
+                }
+                report(done.load(Ordering::SeqCst), total);
+            }
+        }
+    }
+}
+
+/// [`install_verified_part`] for a part file hashed here, on this thread.
+#[cfg(test)]
 pub(crate) fn finalize_part_file(part: &Path, target: &Path, expected_sha256: &str) -> Result<()> {
-    let name = file_label(target);
     let actual = sha256_file(part)?;
+    install_verified_part(part, target, &actual, expected_sha256)
+}
+
+/// Moves a fully downloaded `part`, whose SHA-256 is `actual`, to `target` if that equals
+/// `expected_sha256` (case-insensitive hex). On a mismatch the part file is deleted and
+/// `target` is untouched.
+fn install_verified_part(part: &Path, target: &Path, actual: &str, expected_sha256: &str) -> Result<()> {
+    let name = file_label(target);
     if !actual.eq_ignore_ascii_case(expected_sha256.trim()) {
         std::fs::remove_file(part).ok();
         return Err(anyhow!(
@@ -488,6 +557,7 @@ mod tests {
         let target = directory.path().join("done.bin");
         std::fs::write(&target, b"abc").unwrap();
         let mut reported = Vec::new();
+        let mut stages = Vec::new();
         // The URL is never contacted because the target is complete and matches its hash.
         download_verified_file(
             &Client::new(),
@@ -496,11 +566,17 @@ mod tests {
             ABC_SHA256,
             &target,
             &AtomicBool::new(false),
-            |downloaded| reported.push(downloaded),
+            |stage| match stage {
+                DownloadStage::Downloading(downloaded) => reported.push(downloaded),
+                verifying => stages.push(verifying),
+            },
         )
         .await
         .unwrap();
         assert_eq!(reported, vec![3]);
+        // Hashing the existing file is reported from nothing to everything.
+        assert_eq!(stages.first(), Some(&DownloadStage::Verifying { done: 0, total: 3 }));
+        assert_eq!(stages.last(), Some(&DownloadStage::Verifying { done: 3, total: 3 }));
     }
 
     #[tokio::test]
@@ -522,6 +598,72 @@ mod tests {
         assert!(err.is::<DownloadCancelled>());
         assert_eq!(std::fs::read(part_path(&target)).unwrap(), b"ab");
         assert!(!target.exists());
+    }
+
+    #[test]
+    fn hashing_stops_at_the_next_block_once_told_to() {
+        let directory = tempfile::tempdir().unwrap();
+        let path = directory.path().join("abc.bin");
+        std::fs::write(&path, b"abc").unwrap();
+        let done = AtomicU64::new(0);
+        let err = sha256_file_interruptible(&path, &done, &AtomicBool::new(true)).unwrap_err();
+        assert!(err.is::<DownloadCancelled>());
+        assert_eq!(done.load(Ordering::SeqCst), 0);
+    }
+
+    #[tokio::test]
+    async fn cancelling_before_verification_keeps_the_complete_part_file() {
+        let directory = tempfile::tempdir().unwrap();
+        let target = directory.path().join("model.gguf");
+        std::fs::write(part_path(&target), b"abc").unwrap();
+        let err = download_verified_file(
+            &Client::new(),
+            "http://127.0.0.1:9/unused",
+            3,
+            ABC_SHA256,
+            &target,
+            &AtomicBool::new(true),
+            |_| {},
+        )
+        .await
+        .unwrap_err();
+        assert!(err.is::<DownloadCancelled>());
+        // Nothing is lost: the next attempt only hashes it.
+        assert_eq!(std::fs::read(part_path(&target)).unwrap(), b"abc");
+        assert!(!target.exists());
+    }
+
+    /// Hashes a large file (set `VOICEREADER_HASH_TEST_FILE`, a few GB is ideal), checks that
+    /// progress moves, then that a cancel stops a second hash within a fraction of a second.
+    /// `VOICEREADER_HASH_TEST_SHA256` may give the expected digest.
+    #[tokio::test]
+    #[ignore = "needs VOICEREADER_HASH_TEST_FILE, a large file"]
+    async fn large_file_reports_progress_and_cancels_quickly() {
+        let path = PathBuf::from(std::env::var("VOICEREADER_HASH_TEST_FILE").expect("set VOICEREADER_HASH_TEST_FILE"));
+        let mut reports = Vec::new();
+        let started = Instant::now();
+        let digest = sha256_reporting(&path, &AtomicBool::new(false), |done, total| reports.push((done, total)))
+            .await
+            .unwrap();
+        println!("hashed {} in {:?} with {} reports, sha256 {digest}", path.display(), started.elapsed(), reports.len());
+        if let Ok(expected) = std::env::var("VOICEREADER_HASH_TEST_SHA256") {
+            assert_eq!(digest, expected);
+        }
+        assert!(reports.len() > 2, "progress was reported while hashing: {reports:?}");
+        assert!(reports.windows(2).all(|pair| pair[0].0 <= pair[1].0), "progress never goes back");
+        assert_eq!(reports.last().map(|(done, total)| done == total), Some(true));
+
+        let cancel = Arc::new(AtomicBool::new(false));
+        let setter = cancel.clone();
+        std::thread::spawn(move || {
+            std::thread::sleep(Duration::from_millis(300));
+            setter.store(true, Ordering::SeqCst);
+        });
+        let started = Instant::now();
+        let err = sha256_reporting(&path, &cancel, |_, _| {}).await.unwrap_err();
+        println!("cancelled after {:?}", started.elapsed());
+        assert!(err.is::<DownloadCancelled>());
+        assert!(started.elapsed() < Duration::from_millis(1200), "took {:?}", started.elapsed());
     }
 
     /// Downloads the pinned macOS llama.cpp archive (12 MB) and verifies it. Run with:

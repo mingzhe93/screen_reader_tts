@@ -5,13 +5,43 @@ download filenames, supported architectures and minimum OS versions. Include the
 following notice in every release that provides an ad hoc signed, unnotarized
 macOS app. Update it if the signing policy changes.
 
-## v0.3.0 preparation status (2026-10-19)
+## v0.3.1 (prepared 2026-12-24)
 
-The source version is `0.3.0`. I have tested and accepted the current macOS Assistant/tools, thinking transcript and UI. I have since tested these additions on Windows and they work (2026-10-20). The Mac and Windows results are separate sign-offs; repeat each on the release artifact. The version bump and these notes do not publish a GitHub release.
+The source version is `0.3.1`. Still to do before publishing, on each artifact:
+
+- **Update from v0.3.0 with existing data:** the Models page asks for the new llama.cpp engine; the old engine folder goes after the install, and an old E4B or 12B goes after its new file is downloaded.
+- **Assistant:** Chat, an image, Voice with the 0.5 s pause, and the 80% notice. Try E2B, E4B and one large model.
+- **Tools:** ask the time here and in another city; read a page; search. Both the menu and the Voice status show the time tool.
+- **macOS:** build there, then run the Rust tests and the tools qualification. The new engine, models and tool have only been run on Windows.
+- Repeat the general checklist below.
+
+Release notes to paste (check the file names, and remove any platform that is not built):
+
+```
+- New Assistant models: Gemma 4 E2B, 26B A4B and Inkling 2 Mini
+- Smaller Gemma 4 E4B and 12B files (needs a new download)
+- Removed MiniCPM-V and MiMo-V2.6
+- Updated llama.cpp to v1.2.0 (install it from Models)
+- New Time tool: the current time here or in another city
+- Web pages are read more completely, including non-English encodings
+- Search failures now say why, with a short pause after DuckDuckGo refuses
+- "Latest" searches use the current year
+- Automatic turn detection waits a little longer before replying
+- Notice when a chat is 80% full
+- Model file checks show progress and can be cancelled
+
+Downloads:
+- Windows x64: VoiceReader_0.3.1_x64_portable.zip
+- macOS 14+ (Apple Silicon): VoiceReader_0.3.1_macos_arm64_portable.zip
+```
+
+## v0.3.0 (published) and the general checklist (updated 2026-10-22)
+
+The v0.3.0 source: I have tested and accepted the current macOS Assistant/tools, thinking transcript and UI. I have since tested these additions on Windows and they work (2026-10-20). The Mac and Windows results are separate sign-offs; repeat each on the release artifact. v0.3.0 is published for macOS and Windows; the Windows zip was re-packaged with `notices/` before upload. The rest of this section is the record of what was checked, and the checklist to repeat.
 
 Release notes should cover the optional app-managed llama.cpp/model downloads; Chat, images and spoken conversations; experimental automatic turn detection; optional search/page/weather/Python tools; separate Chat/Voice switches and Assistant-page tool settings; thinking budgets/collapsed Voice reasoning; and decimal “point” wording in the default Voice prompt. Mention the privacy boundary: local inference, but enabled internet tools send their own requests to providers. Runtime plugins/chat-created tools are planning only.
 
-Keep `package.json` as the version source and run `node scripts/sync-version.js` before building. Check the desktop, both lockfile app entries and Full engine metadata all show `0.3.0`; do not rewrite archived benchmark records or old testing ZIP names. Preserve generated versioned asset names and list their exact names in the release.
+Keep `package.json` as the version source and run `node scripts/sync-version.js` before building. Check the desktop, both lockfile app entries and Full engine metadata all show the new version; do not rewrite archived benchmark records or old testing ZIP names. Preserve generated versioned asset names and list their exact names in the release.
 
 ### Assistant checks before publishing each platform artifact
 

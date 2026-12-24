@@ -13,7 +13,6 @@ use serde::Serialize;
 use tauri::{AppHandle, Manager, State};
 
 use crate::assistant_backend::{AssistantState, UseGuard};
-use crate::assistant_catalogue;
 use crate::assistant_chat::{
     self, ChatMessage, ChatRequest, ChatSink, ChatStart, ChatTarget, Sampling, DEFAULT_CHAT_PROMPT, DEFAULT_VOICE_PROMPT,
     MAX_SYSTEM_PROMPT_CHARS,
@@ -93,15 +92,14 @@ pub(crate) async fn assistant_chat_start(
     let mut options = crate::assistant_tools::request_options(&app,&state,conversation_id,tools,enabled_tools,thinking_budget,tool_limits,false)?;
     let (endpoint, guard, generation) = state.admit_turn().map_err(|error|format!("{error:#}"))?;
     options.generation = generation;
-    options.model_id = endpoint.model_id.clone();
-    let model = assistant_catalogue::model_by_id(&endpoint.model_id)
+    options.model = crate::assistant_profile::ResolvedModel::for_id(&endpoint.model_id)
         .ok_or_else(|| format!("Unknown assistant model \"{}\".", endpoint.model_id))?;
     let sink = Arc::new(TauriChatSink { app, guard: Mutex::new(Some(guard)), metadata: Mutex::new(serde_json::json!({})), round: Mutex::new(0) });
     let target = ChatTarget {
         base_url: endpoint.base_url,
         api_key: endpoint.api_key,
         ctx_size: endpoint.ctx_size,
-        image_token_estimate: model.image_token_estimate,
+        image_token_estimate: options.model.profile.image_token_estimate,
     };
     let request = ChatRequest { request_id, messages, think, system_prompt, sampling };
     assistant_chat::start_chat_with_options(target, request, sink, options).await
