@@ -1207,19 +1207,16 @@ impl AssistantState {
     }
 
     pub(crate) fn new(root: PathBuf) -> Self {
-        let user_agent = concat!("VoiceReader/", env!("CARGO_PKG_VERSION"));
         // Loopback calls carry the API key, so they must never go through a proxy.
-        let http = Client::builder()
-            .user_agent(user_agent)
+        let http = crate::http_client::builder()
             .no_proxy()
             .timeout(Duration::from_secs(2))
             .build()
-            .unwrap_or_else(|_| Client::builder().no_proxy().build().unwrap_or_default());
-        let downloads = Client::builder()
-            .user_agent(user_agent)
+            .expect("the HTTP client settings are valid");
+        let downloads = crate::http_client::builder()
             .connect_timeout(Duration::from_secs(30))
             .build()
-            .unwrap_or_else(|_| Client::new());
+            .expect("the HTTP client settings are valid");
         Self {
             inner: Arc::new(Inner {
                 layout: Layout { root },

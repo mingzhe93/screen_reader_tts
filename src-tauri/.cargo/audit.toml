@@ -1,0 +1,20 @@
+# Advisories we have checked and that cannot affect VoiceReader. `cargo audit` fails on any other
+# vulnerability. Check the reason still holds before keeping an entry, and remove it once fixed.
+[advisories]
+ignore = [
+    # ocipkg 0.2.9, from pocket-tts > intel-mkl-src. Runs only while building on Windows, to fetch
+    # Intel's MKL library. Not part of the app.
+    "RUSTSEC-2026-0450",
+
+    # zip 7.2.0, held there by pocket-tts > candle-core. The flaws are in extract(),
+    # ZipStreamReader, AES entries and old compression formats. We call none of those: the sandbox
+    # reads entries one by one from a download with a pinned hash, and only `deflate` is enabled.
+    "RUSTSEC-2026-0367",
+    "RUSTSEC-2026-0368",
+    "RUSTSEC-2026-0369",
+    "RUSTSEC-2026-0429",
+    "RUSTSEC-2026-0545",
+    "RUSTSEC-2026-0546",
+    "RUSTSEC-2026-0547",
+    "RUSTSEC-2026-0548",
+]

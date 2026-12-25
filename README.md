@@ -1,6 +1,6 @@
 # VoiceReader
 
-Version 0.3.1. A desktop app for reading highlighted text aloud, transcribing speech with speaker labels, and talking with an optional local AI assistant.
+Version 0.3.2 (not released yet). A desktop app for reading highlighted text aloud, transcribing speech with speaker labels, and talking with an optional local AI assistant.
 
 **[v0.3.1](https://github.com/mingzhe93/screen_reader_tts/releases/tag/v0.3.1) is published** for macOS and Windows (2026-12-25). It updates the Assistant: Gemma 4 E2B, E4B, 12B and 26B A4B plus Inkling 2 Mini (MiniCPM-V and MiMo-V2.6 are removed), llama.cpp v1.2.0, a time tool, better web page reading, search failures that say why, and searches that use the current year. Automatic turn detection waits 0.5 s of silence before it judges the end of a turn, the check after a model download shows progress and can be cancelled, and a chat shows a notice when it is 80% full. It also fixes a security flaw in the Python tool on Windows, so update if you use that tool in v0.3.0.
 
@@ -244,6 +244,7 @@ npm run test:assistant-fit
 npm run test:assistant-voice
 npm run test:assistant-tools
 npm run test:player
+npm run test:packaging
 cargo test --manifest-path src-tauri/Cargo.toml --features build-base --lib
 npm run build
 ```
@@ -321,7 +322,7 @@ Build helpers use Python; users do not need Python, Node or Rust installed. Opti
 The macOS configuration targets macOS 14 or newer. Build on Apple Silicon for an arm64
 release; Intel and universal releases need separate build and runtime verification.
 
-The output is `src-tauri/target/release/bundle/portable/VoiceReader_0.3.1_macos_arm64_portable.zip`
+The output is `src-tauri/target/release/bundle/portable/VoiceReader_0.3.2_macos_arm64_portable.zip`
 on Apple Silicon. Extract it and open `VoiceReader.app`; moving it to Applications is optional.
 The entire `.app` must stay together. Settings, saved voices and downloaded models go
 under your application data directory, so portable here means no installer,

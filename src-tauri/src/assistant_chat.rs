@@ -599,8 +599,7 @@ pub(crate) fn http_client() -> Result<Client, String> {
     if let Some(client) = CLIENT.get() {
         return Ok(client.clone());
     }
-    let client = Client::builder()
-        .user_agent(concat!("VoiceReader/", env!("CARGO_PKG_VERSION")))
+    let client = crate::http_client::builder()
         .connect_timeout(Duration::from_secs(5))
         // The server is on this machine; a system proxy must never see the API key.
         .no_proxy()

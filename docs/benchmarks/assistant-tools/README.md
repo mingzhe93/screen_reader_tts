@@ -6,7 +6,9 @@ Each model runs 12 cases × three seeds × two modes, at its catalogue sampling 
 
 The JSON records pin model revision/weights, b11718 server binary, its actual chat template, both complete app prompts, fixture bytes and tool schemas. They retain every call and final answer; newer reports also retain result payloads. Inputs are public synthetic questions and fixtures. No API credential is included.
 
-To reproduce, use `pinned_models_qualify_for_tools` in `src-tauri/src/assistant_tool_loop.rs`. It starts and cleans up its own isolated loopback llama server. Leave the app's server alone. Install the optional sandbox in a separate test root, or follow the hash-checked archive fixture setup in [sandbox tests](../../../src-tauri/tests-data/sandbox/README.md). Set:
+The short way is `python3 scripts/qualify_tools.py` from the repository root. It tests every catalogue model installed in the app, one at a time, and saves a report here for each. Eject the model in the app first.
+
+To run one by hand, use `pinned_models_qualify_for_tools` in `src-tauri/src/assistant_tool_loop.rs`. It starts and cleans up its own isolated loopback llama server. Leave the app's server alone. Install the optional sandbox in a separate test root, or follow the hash-checked archive fixture setup in [sandbox tests](../../../src-tauri/tests-data/sandbox/README.md). Set:
 
 ```sh
 export VR_TOOLS_MODEL_ID=gemma-4-e4b

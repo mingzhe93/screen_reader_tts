@@ -70,11 +70,10 @@ async fn bounded<T>(
 }
 
 fn client() -> reqwest::ClientBuilder {
-    Client::builder()
+    crate::http_client::builder()
         .no_proxy()
         .redirect(reqwest::redirect::Policy::none())
         .connect_timeout(Duration::from_secs(5))
-        .user_agent(concat!("VoiceReader/", env!("CARGO_PKG_VERSION")))
 }
 
 /// URL-library normalization only: never decode escaped path separators or collapse a query.

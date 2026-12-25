@@ -1,0 +1,36 @@
+name: Dependency audit
+
+on:
+  push:
+  schedule:
+    # New advisories appear without a push. Mondays, 03:00 UTC.
+    - cron: "0 3 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  rust:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: taiki-e/install-action@f3a5dec8ce3745cc672898b7480dc5425573cb87 # v2.91.8
+        with:
+          tool: cargo-audit@0.23.0
+      # Fails on a vulnerability that src-tauri/.cargo/audit.toml does not explain.
+      # Unmaintained packages are listed as warnings only.
+      - run: cargo audit
+        working-directory: src-tauri
+
+  npm:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: npm audit

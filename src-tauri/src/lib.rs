@@ -20,6 +20,8 @@ mod audio_pipeline;
 #[cfg(feature = "build-base")]
 mod bundled_paths;
 #[cfg(feature = "build-base")]
+mod http_client;
+#[cfg(feature = "build-base")]
 mod kyutai_local;
 #[cfg(feature = "build-base")]
 mod model_download;

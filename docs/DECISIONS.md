@@ -2,6 +2,17 @@
 
 I settled on this direction on 2026-10-03, after a seven-month gap in development. This document records my decisions through v0.3.1 (published 2026-12-25). I have tested and accepted the current macOS app, and since 2026-10-20 the Windows app. Newest decisions go at the top of each section. Dated release entries describe those releases; Metal ships in the main app from v0.2.3; v0.2.2 remains CPU-only on macOS.
 
+## v0.3.2 (in progress, started 2026-12-26)
+
+A small release for security and tooling. No Assistant prompt, tool or model changes, so the Windows tools results still apply.
+
+- **`reqwest` is 0.12.28** (was 0.11), which removes the old TLS packages. I stayed on 0.12 because `pocket-tts` already brings in that version *(AI-recommended)*. All app clients now start from `http_client::builder()`, which picks rustls: `pocket-tts` also turns on the operating system's TLS, and `reqwest` would otherwise prefer it silently.
+- **The Full edition's WebSocket has no TLS** (`tokio-tungstenite` 0.30). It only talks to the engine on 127.0.0.1.
+- **`cargo audit` and `npm audit` run on every push and every Monday** ([workflow](../.github/workflows/dependency-audit.yml)). Accepted advisories, with reasons, are in [`audit.toml`](../src-tauri/.cargo/audit.toml): `zip` 7.2.0 and `ocipkg`, both held back by `pocket-tts`. Unmaintained packages only warn.
+- **A failed Windows build no longer leaves an old zip or a damaged portable folder.** This version's zip is deleted before the build, and the folder is replaced only when the new one is complete. If VoiceReader is open from that folder, the folder is left alone and the zip is still made.
+- **Checked on Windows** (2026-12-26): 329 Rust tests, live downloads, web pages and search, refusal of bad certificates, the real sandbox isolation test and the frontend tests all pass. The 26B still scores 83/84 on the tools qualification.
+- **Still to do:** the five-model tools qualification on a Mac, with the new `scripts/qualify_tools.py`.
+
 ## v0.3.1 (published 2026-12-25; changes since v0.3.0)
 
 - **v0.3.1 is published** for macOS and Windows (2026-12-25). I tested both builds and they work. The tools qualification has not been run on a Mac.

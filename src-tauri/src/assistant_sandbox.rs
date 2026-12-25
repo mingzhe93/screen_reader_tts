@@ -217,11 +217,10 @@ impl SandboxState {
             std::fs::remove_dir_all(&stage)?;
         }
         std::fs::create_dir_all(&stage)?;
-        let client = reqwest::Client::builder()
+        let client = crate::http_client::builder()
             .no_proxy()
             .https_only(true)
             .timeout(Duration::from_secs(300))
-            .user_agent(concat!("VoiceReader/", env!("CARGO_PKG_VERSION")))
             .build()?;
         let downloads = [
             (PY_URL, PY_SIZE, PY_HASH, "python.zip"),

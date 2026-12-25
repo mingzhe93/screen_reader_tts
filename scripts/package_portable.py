@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import shutil
 import subprocess
 import sys
@@ -23,30 +24,47 @@ def _read_app_meta(src_tauri_dir: Path) -> tuple[str, str]:
     return str(product_name), str(version)
 
 
-def _copytree(src: Path, dst: Path) -> None:
-    if dst.exists():
+def _discard_zips(zip_dir: Path, product_name: str, version: str) -> None:
+    """Remove this version's zips, so a zip only exists after a build that worked."""
+    for zip_path in zip_dir.glob(f"{product_name}_{version}_*portable.zip"):
+        print(f"Removing the previous {zip_path.name}", flush=True)
+        zip_path.unlink()
+
+
+def _swap_folder(new_dir: Path, portable_dir: Path, exe_name: str) -> bool:
+    """Put the finished folder in place. Returns False, changing nothing, if the old one is in use."""
+    old_dir = new_dir.with_name(f"{portable_dir.name}-old")
+    if portable_dir.exists():
         try:
-            shutil.rmtree(dst)
-        except PermissionError as exc:
-            raise RuntimeError(
-                f"Failed to remove {dst}. Close any running VoiceReader portable app in that folder and retry."
-            ) from exc
-    shutil.copytree(src, dst)
+            # Windows lets a folder be renamed while its app runs, but not a running program be
+            # opened for writing. Nothing is written here.
+            if (portable_dir / exe_name).exists():
+                (portable_dir / exe_name).open("r+b").close()
+            os.rename(portable_dir, old_dir)
+        except PermissionError:
+            return False
+    try:
+        os.rename(new_dir, portable_dir)
+    except OSError:
+        if old_dir.exists():
+            os.rename(old_dir, portable_dir)
+        raise
+    return True
 
 
 def _zip_dir(source_dir: Path, zip_path: Path) -> None:
     zip_path.parent.mkdir(parents=True, exist_ok=True)
-    if zip_path.exists():
-        zip_path.unlink()
+    partial = zip_path.with_name(f"{zip_path.name}.partial")
 
     files = [path for path in source_dir.rglob("*") if path.is_file()]
     print(f"Zipping {len(files)} files into {zip_path.name} (store mode, no compression)...", flush=True)
-    with ZipFile(zip_path, mode="w", compression=ZIP_STORED) as zf:
+    with ZipFile(partial, mode="w", compression=ZIP_STORED) as zf:
         for index, path in enumerate(files, start=1):
             arcname = path.relative_to(source_dir.parent)
             zf.write(path, arcname=arcname)
             if index % 500 == 0:
                 print(f"  zipped {index}/{len(files)} files...", flush=True)
+    os.replace(partial, zip_path)
 
 
 def _package_macos(target_release: Path, product_name: str, version: str, variant: str) -> int:
@@ -113,6 +131,11 @@ def main() -> int:
         default="full",
         help="Packaging variant. full copies full binaries tree; base copies bundled model files only.",
     )
+    parser.add_argument(
+        "--discard-old-zip",
+        action="store_true",
+        help="Only remove this version's existing zips. Run before a build, in case the build fails.",
+    )
     args = parser.parse_args()
 
     root = _repo_root()
@@ -123,6 +146,9 @@ def main() -> int:
     bundle_portable_dir = target_release / "bundle" / "portable"
 
     product_name, version = _read_app_meta(src_tauri)
+    _discard_zips(bundle_portable_dir, product_name, version)
+    if args.discard_old_zip:
+        return 0
     if sys.platform == "darwin":
         return _package_macos(target_release, product_name, version, args.variant)
     exe_name = f"{product_name}.exe"
@@ -139,21 +165,19 @@ def main() -> int:
             "Run `npm run sidecar:build` first."
         )
 
-    portable_dir = portable_root / f"{product_name}-portable-win-x64"
-    if portable_dir.exists():
-        try:
-            shutil.rmtree(portable_dir)
-        except PermissionError as exc:
-            raise RuntimeError(
-                f"Failed to remove {portable_dir}. Close any running VoiceReader portable app and retry."
-            ) from exc
-    portable_dir.mkdir(parents=True, exist_ok=True)
+    final_dir = portable_root / f"{product_name}-portable-win-x64"
+    # Build beside the current folder, so a failure leaves the copy you may be using alone.
+    staging_root = portable_root / ".staging"
+    if staging_root.exists():
+        shutil.rmtree(staging_root)
+    portable_dir = staging_root / final_dir.name
+    portable_dir.mkdir(parents=True)
 
-    print(f"Preparing portable folder: {portable_dir}", flush=True)
+    print(f"Preparing portable folder: {final_dir}", flush=True)
     shutil.copy2(exe_path, portable_dir / exe_name)
     if args.variant == "full":
         print("Copying sidecar runtime and bundled models...", flush=True)
-        _copytree(binaries_dir, portable_dir / "binaries")
+        shutil.copytree(binaries_dir, portable_dir / "binaries")
     else:
         source_models_dir = binaries_dir / "models"
         if not source_models_dir.exists():
@@ -163,10 +187,10 @@ def main() -> int:
             )
         print("Copying bundled models (base variant)...", flush=True)
         (portable_dir / "binaries").mkdir(parents=True, exist_ok=True)
-        _copytree(source_models_dir, portable_dir / "binaries" / "models")
+        shutil.copytree(source_models_dir, portable_dir / "binaries" / "models")
         source_onnxruntime_dir = binaries_dir / "onnxruntime"
         if source_onnxruntime_dir.exists():
-            _copytree(source_onnxruntime_dir, portable_dir / "binaries" / "onnxruntime")
+            shutil.copytree(source_onnxruntime_dir, portable_dir / "binaries" / "onnxruntime")
         else:
             print(
                 "WARNING: ONNX Runtime library not found under src-tauri/binaries/onnxruntime. "
@@ -174,7 +198,7 @@ def main() -> int:
             )
         source_kyutai_voices_dir = binaries_dir / "kyutai-voices"
         if source_kyutai_voices_dir.exists():
-            _copytree(source_kyutai_voices_dir, portable_dir / "binaries" / "kyutai-voices")
+            shutil.copytree(source_kyutai_voices_dir, portable_dir / "binaries" / "kyutai-voices")
         else:
             print(
                 "WARNING: extra Kyutai voice clips not found under src-tauri/binaries/kyutai-voices. "
@@ -183,7 +207,7 @@ def main() -> int:
         source_sox_dir = binaries_dir / "sox"
         if source_sox_dir.exists():
             print("Copying bundled SoX runtime (base variant)...", flush=True)
-            _copytree(source_sox_dir, portable_dir / "binaries" / "sox")
+            shutil.copytree(source_sox_dir, portable_dir / "binaries" / "sox")
         else:
             print(
                 "WARNING: bundled SoX runtime not found under src-tauri/binaries/sox. "
@@ -196,7 +220,7 @@ def main() -> int:
     notices_dir = src_tauri / "notices"
     if notices_dir.exists():
         print("Copying third-party notices...", flush=True)
-        _copytree(notices_dir, portable_dir / "notices")
+        shutil.copytree(notices_dir, portable_dir / "notices")
     else:
         print("WARNING: third-party notices not found under src-tauri/notices.", flush=True)
 
@@ -228,7 +252,15 @@ def main() -> int:
     portable_mb = sum(p.stat().st_size for p in portable_dir.rglob("*") if p.is_file()) / (1024 * 1024)
     zip_mb = zip_path.stat().st_size / (1024 * 1024)
 
-    print(f"PORTABLE_DIR={portable_dir}")
+    if not _swap_folder(portable_dir, final_dir, exe_name):
+        print(
+            f"WARNING: {final_dir} is in use, so it still holds the previous build. "
+            "The zip is up to date: close VoiceReader and unpack it, or package again.",
+            flush=True,
+        )
+    shutil.rmtree(staging_root, ignore_errors=True)
+
+    print(f"PORTABLE_DIR={final_dir}")
     print(f"PORTABLE_SIZE_MB={portable_mb:.2f}")
     print(f"PORTABLE_ZIP={zip_path}")
     print(f"PORTABLE_ZIP_SIZE_MB={zip_mb:.2f}")

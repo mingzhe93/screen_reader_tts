@@ -1,6 +1,6 @@
 [package]
 name = "voicereader-desktop"
-version = "0.3.1"
+version = "0.3.2"
 edition = "2021"
 
 [build-dependencies]
@@ -12,7 +12,8 @@ base64 = "0.22"
 futures-util = "0.3"
 portpicker = "0.1"
 rand = "0.8"
-reqwest = { version = "0.11", default-features = false, features = ["json", "rustls-tls"] }
+# Build clients with http_client::builder(), which picks rustls (see the comment there).
+reqwest = { version = "0.12.28", default-features = false, features = ["charset", "http2", "json", "rustls-tls", "system-proxy"] }
 serde = { version = "1.0", features = ["derive"] }
 serde_json = "1.0"
 # `macos-private-api` (the transparent toolbar window on macOS) is listed here for every
@@ -21,7 +22,8 @@ serde_json = "1.0"
 # must not live in a macOS-only config. It has no effect on Windows.
 tauri = { version = "1.6", features = [ "macos-private-api", "global-shortcut-all", "clipboard-read-text", "global-shortcut", "shell-open", "window-all", "dialog-confirm", "dialog-open", "dialog-save"] }
 tokio = { version = "1", features = ["macros", "rt-multi-thread", "time", "sync", "net"] }
-tokio-tungstenite = { version = "0.21", default-features = false, features = ["connect", "rustls-tls-native-roots"] }
+# Full edition only, and only to the engine on 127.0.0.1, so it needs no TLS.
+tokio-tungstenite = { version = "0.30", default-features = false, features = ["connect"] }
 uuid = { version = "1", features = ["v4"], optional = true }
 pocket-tts = { version = "0.2.1", optional = true }
 # Audio8 TTS (ONNX Runtime). Loaded from a shared library at run time (`load-dynamic`):

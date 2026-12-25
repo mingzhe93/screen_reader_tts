@@ -1,6 +1,6 @@
 {
   "name": "voicereader-desktop",
-  "version": "0.3.1",
+  "version": "0.3.2",
   "private": true,
   "type": "module",
   "scripts": {
@@ -11,6 +11,7 @@
     "models:bundle:kyutai": "python ./tts-engine/scripts/build_sidecar.py --models-only",
     "onnxruntime:fetch": "node scripts/fetch-onnxruntime.js",
     "kyutai-voices:fetch": "node scripts/fetch-kyutai-voices.js",
+    "test:packaging": "python scripts/test_package_portable.py",
     "test:player": "node scripts/test-tempo-stretch.mjs",
     "test:assistant": "node scripts/test-assistant-markdown.mjs",
     "test:assistant-fit": "node scripts/test-assistant-fit.mjs",
@@ -33,11 +34,11 @@
     "desktop:build:base:installer": "tauri build --features build-base --config src-tauri/tauri.base.conf.json",
     "desktop:build:standalone": "npm run desktop:build:base:installer",
     "desktop:build:portable": "npm run desktop:build:base:portable",
-    "predesktop:build:macos:portable": "node scripts/sync-version.js && npm run assets:fetch",
+    "predesktop:build:macos:portable": "python3 ./scripts/package_portable.py --discard-old-zip && node scripts/sync-version.js && npm run assets:fetch",
     "desktop:build:macos:portable": "tauri build --features build-base --config src-tauri/tauri.macos.conf.json --bundles app && python3 ./scripts/package_portable.py --variant base",
-    "predesktop:build:full:portable": "node scripts/sync-version.js",
+    "predesktop:build:full:portable": "python ./scripts/package_portable.py --discard-old-zip && node scripts/sync-version.js",
     "desktop:build:full:portable": "npm run sidecar:build && npm run build && tauri build --features build-full --bundles none && python ./scripts/package_portable.py --variant full",
-    "predesktop:build:base:portable": "node scripts/sync-version.js && npm run assets:fetch",
+    "predesktop:build:base:portable": "python ./scripts/package_portable.py --discard-old-zip && node scripts/sync-version.js && npm run assets:fetch",
     "desktop:build:base:portable": "npm run models:bundle:kyutai && npm run build && tauri build --features build-base --config src-tauri/tauri.base.conf.json --bundles none && python ./scripts/package_portable.py --variant base"
   },
   "dependencies": {

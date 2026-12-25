@@ -3308,7 +3308,7 @@ async fn relay_ws_events(
         match message {
             Ok(Message::Text(text)) => {
                 let parsed: Value = serde_json::from_str(&text)
-                    .unwrap_or_else(|_| json!({ "type": "RAW_TEXT", "raw": text }));
+                    .unwrap_or_else(|_| json!({ "type": "RAW_TEXT", "raw": text.as_str() }));
 
                 if is_job_suppressed(state, job_id) {
                     break;

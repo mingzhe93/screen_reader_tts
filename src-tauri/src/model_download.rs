@@ -24,8 +24,7 @@ where
 {
     use std::io::Write;
 
-    let client = Client::builder()
-        .user_agent(concat!("VoiceReader/", env!("CARGO_PKG_VERSION")))
+    let client = crate::http_client::builder()
         .build()
         .context("Failed to create download client")?;
     let file_url = |file: &str| format!("https://huggingface.co/{repo}/resolve/main/{file}");
@@ -674,8 +673,7 @@ mod tests {
         let asset = crate::assistant_catalogue::backend_asset_for("macos", "aarch64").unwrap();
         let directory = tempfile::tempdir().unwrap();
         let target = directory.path().join(asset.file);
-        let client = Client::builder()
-            .user_agent(concat!("VoiceReader/", env!("CARGO_PKG_VERSION")))
+        let client = crate::http_client::builder()
             .build()
             .unwrap();
         download_verified_file(&client, &asset.url(), asset.size, asset.sha256, &target, &AtomicBool::new(false), |_| {})
