@@ -11,6 +11,7 @@
     "models:bundle:kyutai": "python ./tts-engine/scripts/build_sidecar.py --models-only",
     "onnxruntime:fetch": "node scripts/fetch-onnxruntime.js",
     "kyutai-voices:fetch": "node scripts/fetch-kyutai-voices.js",
+    "audit:deps": "npm audit && cd src-tauri && cargo audit",
     "test:packaging": "python scripts/test_package_portable.py",
     "test:player": "node scripts/test-tempo-stretch.mjs",
     "test:assistant": "node scripts/test-assistant-markdown.mjs",

@@ -5,6 +5,10 @@ download filenames, supported architectures and minimum OS versions. Include the
 following notice in every release that provides an ad hoc signed, unnotarized
 macOS app. Update it if the signing policy changes.
 
+## Before building any release
+
+Run `npm run audit:deps`. It checks the npm and Rust packages for known security flaws. It needs `cargo install cargo-audit --locked` once. Update a flagged package, or record in `src-tauri/.cargo/audit.toml` why it does not affect VoiceReader. Do this first, because an update means testing and building again.
+
 ## v0.3.1 (published 2026-12-25)
 
 [v0.3.1](https://github.com/mingzhe93/screen_reader_tts/releases/tag/v0.3.1) is published for macOS and Windows, both built from `5d49bc1`. I tested both builds before publishing and they work.
