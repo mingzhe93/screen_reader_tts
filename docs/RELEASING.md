@@ -5,17 +5,26 @@ download filenames, supported architectures and minimum OS versions. Include the
 following notice in every release that provides an ad hoc signed, unnotarized
 macOS app. Update it if the signing policy changes.
 
-## v0.3.1 (prepared 2026-12-24)
+## v0.3.1 (published 2026-12-25)
 
-The source version is `0.3.1`. Still to do before publishing, on each artifact:
+[v0.3.1](https://github.com/mingzhe93/screen_reader_tts/releases/tag/v0.3.1) is published for macOS and Windows, both built from `5d49bc1`. I tested both builds before publishing and they work.
+
+| File | SHA-256 |
+|---|---|
+| `VoiceReader_0.3.1_x64_portable.zip` | `ca9687324f99b6363e6c15e6c2e26b5eb6b182b23a58dbdb91de192fe278df7e` |
+| `VoiceReader_0.3.1_macos_arm64_portable.zip` | `eff211c28cc22245d7832b3af4854518dee146c20c2a7992f91652e6cb54483a` |
+
+The tools qualification of the five models was run on Windows only; it is still to do on a Mac.
+
+Checklist for this release, on each artifact:
 
 - **Update from v0.3.0 with existing data:** the Models page asks for the new llama.cpp engine; the old engine folder goes after the install, and an old E4B or 12B goes after its new file is downloaded.
 - **Assistant:** Chat, an image, Voice with the 0.5 s pause, and the 80% notice. Try E2B, E4B and one large model.
 - **Tools:** ask the time here and in another city; read a page; search. Both the menu and the Voice status show the time tool.
-- **macOS:** build there, then run the Rust tests and the tools qualification. The new engine, models and tool have only been run on Windows.
+- **macOS:** build there, then run the Rust tests and the tools qualification.
 - Repeat the general checklist below.
 
-Release notes to paste (check the file names, and remove any platform that is not built):
+Release notes (the published page adds the macOS first-launch notice below):
 
 ```
 - New Assistant models: Gemma 4 E2B, 26B A4B and Inkling 2 Mini

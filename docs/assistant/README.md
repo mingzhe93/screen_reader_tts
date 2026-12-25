@@ -256,19 +256,18 @@ Switching auto-send off now **pauses** the detector instead of unloading it, so 
 
 ## Next steps
 
-**v0.3.0 is published.** Every Chat and Voice system prompt carries today's date (and, with tools on, the time zone). Changes since the release (not released yet): the catalogue is Gemma 4 E2B, E4B, 12B and 26B A4B plus Inkling 2 Mini, on llama.cpp v1.2.0 ([evidence](tools.md#five-models-on-llamacpp-v120-2026-12-24)); Smart Turn waits 0.5 s; the hash check after a download reports progress and can be cancelled; the time of day is gone from the prompt; models have a profile and a dialect ([profiles.md](profiles.md)); a chat shows a notice at 80% of the context ([context.md](context.md)). See [tools.md](tools.md#gemma-4-e2b-and-the-three-model-catalogue-2026-10-22) and [DECISIONS.md](../DECISIONS.md).
+**v0.3.1 is published** (2026-12-25). Every Chat and Voice system prompt carries today's date (and, with tools on, the time zone). Changes since v0.3.0: the catalogue is Gemma 4 E2B, E4B, 12B and 26B A4B plus Inkling 2 Mini, on llama.cpp v1.2.0 ([evidence](tools.md#five-models-on-llamacpp-v120-2026-12-24)); Smart Turn waits 0.5 s; the hash check after a download reports progress and can be cancelled; the time of day is gone from the prompt; models have a profile and a dialect ([profiles.md](profiles.md)); a chat shows a notice at 80% of the context ([context.md](context.md)). See [tools.md](tools.md#gemma-4-e2b-and-the-three-model-catalogue-2026-10-22) and [DECISIONS.md](../DECISIONS.md).
 
-**v0.3.1 candidates** (not started):
-- **Page fetching rework**, which also covers the review items left open: trimming pasted URLs, HTML extraction (`header`, `form`, the first `main`/`article`, empty pages) and non-UTF-8 charsets.
-- **"Latest" searches use the wrong year.** In macOS testing Gemma 4 12B searched for "newest small language models … 2024" with the 2026 date in its tools policy. Check whether the new date line in the system prompt fixes it; if not, add a policy line (changing the pinned policy wording means requalifying the Gemma models).
+**Done in v0.3.1:** the page fetching rework, the wrong year in "latest" searches, separate search errors with a cool-down, and the `get_time` tool ([details](tools.md#better-pages-search-errors-dates-and-a-time-tool-2026-12-24)).
+
+**Still open** (not started):
 - **Context compaction:** summarise the turns about to be dropped instead of forgetting them; plan and risks in [context.md](context.md). Older tool results summarised while idle (plan §11) belongs with it.
-- **A `get_time` tool.** The prompt has the date but not the time of day, so "what time is it" is answered from nothing. A tool with a time-zone argument would fix that without putting the time back in the prompt.
+- **Security follow-ups:** `reqwest` 0.11 and `tokio-tungstenite` 0.21 bring in older TLS packages; `zip` 7.2.0; an automatic `cargo audit`.
 - A generated notices file for every crate the app links; sandbox behaviour tests that run by default.
 - **From the MiMo live test (2026-10-20), details in [tools.md](tools.md#live-test-findings-and-the-minicpm-and-mimo-work-2026-10-20):** the raw-tool-call answer, the search retry loop, the empty Python output and MiMo's qualification are fixed. Still open:
-  - Search failures are indistinguishable (offline, blocked, changed page) and there is no back-off after one.
   - Formatting adherence (Markdown, decimal wording) is now counted for the saved harness answers (see [tools.md](tools.md#formatting-adherence-in-the-recorded-voice-answers)), but not for long free-form answers. Check whether a saved Voice prompt is the new default.
   - Decided: MiniCPM and MiMo are removed from the catalogue (2026-10-22). An in-app way to delete their leftover files is not needed: only I had downloaded them.
-  - The 2026-10-20 and 2026-10-22 qualification evidence was produced on Windows. I ran the app on the Mac and it seems to work, but the qualification tests have not been re-run there.
+  - All qualification evidence since 2026-10-20 was produced on Windows. I tested v0.3.1 on the Mac and it works, but the qualification tests have not been re-run there.
 
 1. **macOS accepted:** I have finished the current app testing and UI review. Keep [conversation.md](conversation.md) and [tools.md](tools.md) as regression checklists; this is not a claim that every rare failure case was exercised individually.
 2. Commit the remaining tools/docs/version work when ready; the base Assistant is already committed in `5e62732`.
